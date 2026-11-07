@@ -39,8 +39,11 @@ export function setupPanelLayout({native=false}={}){
  const group=document.createElement('div');group.className='role-toggle';group.setAttribute('role','group');attribute(group,'aria-label','LUT role');
  for(const [role,label] of [['technical','Technical'],['creative','Creative']]){
   const button=control();button.type='button';button.dataset.lutRole=role;
-  attribute(button,'aria-label',label);message(button.appendChild(document.createElement('span')),label);
-  const name=button.appendChild(document.createElement('span'));name.id=`${role}-selection`;name.className='role-selection-name';message(name,'None');
+  attribute(button,'aria-label',label);
+  const content=button.appendChild(document.createElement('span'));content.className='role-content';
+  const title=content.appendChild(document.createElement('span'));title.className='role-label';message(title,label);
+  const separator=content.appendChild(document.createElement('span'));separator.className='role-separator';separator.textContent='-';separator.setAttribute('aria-hidden','true');
+  const name=content.appendChild(document.createElement('span'));name.id=`${role}-selection`;name.className='role-selection-name';message(name,'None');
   group.appendChild(button);
  }
  row.prepend(group);

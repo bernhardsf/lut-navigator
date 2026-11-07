@@ -42,26 +42,26 @@ h1{font-weight:600}.control-label{font-family:inherit;font-size:12px}
 /* Shared compact layout for the browser harness and native panel. */
 .compact-panel .panel-shell{padding:10px 12px 0;overflow:hidden}
 .compact-panel .panel-heading{align-items:center;flex-wrap:nowrap;padding-bottom:8px;min-height:34px}
-.compact-panel .prototype-heading-left{display:flex;align-items:center;gap:14px;flex:1;min-width:0}
+.compact-panel .prototype-heading-left{display:flex;align-items:center;flex:1;min-width:0}
 .compact-panel #summary,.compact-panel .panel-meta>span{display:none}
-.compact-panel .panel-meta{margin-left:8px}.compact-panel .header-links{flex-wrap:nowrap;margin:0;gap:6px}
+.compact-panel .panel-meta{margin-left:8px}.compact-panel .header-links{flex-wrap:nowrap;margin:0;}
 .compact-panel .header-links a,.compact-panel .header-links #diagnostics{margin:0}
-.compact-panel .connection-actions{flex-wrap:nowrap;margin:0;gap:4px}
-.compact-panel .connection-actions button{margin:0;border-radius:4px;padding:4px 7px}
+.compact-panel .connection-actions{flex-wrap:nowrap;margin:0 0 0 14px;}
+.compact-panel .connection-actions button{margin:0 4px 0 0;border-radius:4px;padding:4px 7px}
 .compact-panel #diagnostics,.compact-panel #show-tips{width:28px;min-width:28px;height:28px;padding:4px;border-radius:4px;margin:0}
 .compact-panel #diagnostics .control-label,.compact-panel #show-tips .control-label{display:none}
 .compact-panel #diagnostics .spectrum-icon,.compact-panel #show-tips .spectrum-icon{margin:0}
 .compact-panel #tips{position:absolute;z-index:5;right:12px;top:44px;max-width:440px;box-shadow:0 6px 24px #0009}
 .compact-panel .panel-controls{padding:0}
-.compact-panel .prototype-search-row{display:flex;flex-wrap:nowrap;gap:8px;margin-bottom:8px}
-.compact-panel .search-box{max-width:none;margin:0;min-width:90px}
-.compact-panel .filter-buttons{flex-wrap:nowrap;margin:0;gap:4px}
-.compact-panel .filter-buttons button{border-radius:4px;padding:4px 8px}
-.compact-panel .prototype-role-row{display:flex;align-items:center;flex-wrap:nowrap;gap:6px;margin-bottom:10px}
+.compact-panel .prototype-search-row{display:flex;flex-wrap:nowrap;margin-bottom:8px}
+.compact-panel .search-box{max-width:none;margin:0 8px 0 0;min-width:90px}
+.compact-panel .filter-buttons{flex-wrap:nowrap;margin:0;}
+.compact-panel .filter-buttons button{border-radius:4px;padding:4px 8px;margin:0 4px 0 0}
+.compact-panel .prototype-role-row{display:flex;align-items:center;flex-wrap:nowrap;margin-bottom:10px}
 .compact-panel .role-toggle{display:flex;min-width:0;flex:1;max-width:480px}
-.compact-panel .role-toggle button{display:flex;flex-direction:column;align-items:flex-start;min-width:0;flex:1;max-width:240px;padding:5px 10px;border-radius:0;line-height:1.3;margin:0}
+.compact-panel .role-toggle button{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;height:30px;min-height:30px;min-width:0;flex:1;max-width:240px;padding:4px 10px;border-radius:0;line-height:1.3;margin:0}
 .compact-panel .role-toggle button:first-child{border-radius:4px 0 0 4px}.compact-panel .role-toggle button:last-child{border-radius:0 4px 4px 0}
-.compact-panel .role-selection-name{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#aeb8c7;margin-top:2px}
+.compact-panel .role-selection-name{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#aeb8c7;margin-top:0;min-width:0;flex:1;text-align:left}
 .compact-panel #labels,.compact-panel #original,.compact-panel #clear-role{border-radius:4px;margin:0;min-height:28px;padding:4px 8px}
 .compact-panel #labels{margin-left:auto}.compact-panel #clear-role:disabled{opacity:.4;cursor:default}
 .compact-panel .library-scroll{min-height:80px}
@@ -69,7 +69,7 @@ h1{font-weight:600}.control-label{font-family:inherit;font-size:12px}
 .compact-panel .choose{position:relative}
 .compact-panel .card-copy{position:absolute;bottom:0;left:0;right:0;padding:6px 8px;background:rgba(9,11,15,.6);color:#f3f5f8;pointer-events:none;text-shadow:0 1px 2px #0008}
 .compact-panel .selection-badge{position:absolute;top:6px;left:6px;border-radius:3px;padding:3px 6px;background:#203753;color:#edf1f7}
-.compact-panel footer{padding:6px 0 4px}.compact-panel .preview-sizing{margin:0;gap:6px;flex-wrap:wrap}
+.compact-panel footer{padding:6px 0 4px}.compact-panel .preview-sizing{margin:0;flex-wrap:wrap}
 .compact-panel .preview-sizing label{display:none}.compact-panel .preview-sizing input{max-width:260px;min-width:60px}
 .compact-panel .preview-sizing span{margin-left:0}.compact-panel .size-buttons{margin:0}.compact-panel .size-buttons button{margin-top:0}
 .compact-panel #status{margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -77,18 +77,18 @@ h1{font-weight:600}.control-label{font-family:inherit;font-size:12px}
 .compact-panel #selection{padding:0}.compact-panel .advanced .notice{margin:4px 0}
 .compact-panel .library-heading{padding:4px 0}.compact-panel .harness-only{padding:4px 0}
 @media(max-width:780px){
- .compact-panel .prototype-heading-left{gap:8px}.compact-panel .connection-actions .control-label{display:none}
+ .compact-panel .connection-actions{margin-left:8px}.compact-panel .connection-actions .control-label{display:none}
  .compact-panel .connection-actions .spectrum-icon{margin:0}.compact-panel .connection-actions button{min-width:28px}
  .compact-panel #labels .control-label,.compact-panel #original .control-label{display:none}
  .compact-panel #labels .spectrum-icon,.compact-panel #original .spectrum-icon{margin:0}
 }
 @media(max-width:480px){
- .compact-panel .panel-heading{flex-wrap:wrap;gap:6px}.compact-panel .panel-meta{margin-left:auto}
+ .compact-panel .panel-heading{flex-wrap:wrap;}.compact-panel .panel-meta{margin-left:auto}
  .compact-panel .filter-buttons button{font-size:0;padding:4px 6px}
  .compact-panel .filter-buttons button>span:not(#count){display:none}
  .compact-panel .filter-buttons button>.spectrum-icon{margin:0}.compact-panel .filter-buttons #count{font-size:12px}
  .compact-panel .role-toggle button{padding:5px 7px}.compact-panel #clear-role{padding:4px 6px}
- .compact-panel .prototype-role-row{gap:4px}.compact-panel .panel-heading>div:first-child{margin-bottom:0}
+ .compact-panel .panel-heading>div:first-child{margin-bottom:0}
 }
 /* Keep icon-only controls named for keyboard and assistive-technology users. */
 @media(max-width:780px){
@@ -103,5 +103,16 @@ h1{font-weight:600}.control-label{font-family:inherit;font-size:12px}
 
 [hidden]{display:none!important}
 .compact-panel #details-toggle{background:transparent;border:0;padding:3px 0;margin:0;align-self:flex-start}
-/* Spectrum action buttons otherwise retain a single-line native height. */
-.host-uxp.compact-panel .role-toggle sp-action-button{height:44px;min-height:44px;align-items:flex-start;justify-content:center}
+/* Use margins rather than flex gap: Premiere's UXP ignores gap. */
+.compact-panel .header-links #language,.compact-panel .header-links #diagnostics,.compact-panel .header-links #show-tips{margin-left:6px}
+.compact-panel .connection-actions button:last-child,.compact-panel .filter-buttons button:last-child{margin-right:0}
+.compact-panel .role-toggle{margin-right:6px}
+.compact-panel #original,.compact-panel #clear-role{margin-left:6px}
+.compact-panel .role-label,.compact-panel .role-separator{flex-shrink:0}
+.compact-panel .role-separator{margin:0 5px;color:#aeb8c7}
+.compact-panel .preview-sizing input{margin-right:6px}
+.host-uxp.compact-panel .role-toggle sp-action-button{height:30px;min-height:30px;align-items:center;justify-content:flex-start}
+@media(max-width:480px){.compact-panel .panel-meta{margin-top:6px}}
+
+.compact-panel .role-content{display:block;min-width:0;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+.compact-panel .role-content .role-selection-name{display:inline;flex:none}
