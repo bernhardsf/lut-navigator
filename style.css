@@ -1,0 +1,107 @@
+/* Fresh panel implementation following the user's existing compact panel design. */
+:root{color-scheme:dark;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#f3f5f8;background:#090b0f}*{box-sizing:border-box}body{margin:0}button,input,select{font:inherit}button,sp-action-button{color:#edf1f7;background:#232832;border:1px solid #596170;border-radius:14px;padding:5px 12px;cursor:pointer;white-space:nowrap;min-height:28px}button:hover,sp-action-button:hover{background:#303744;border-color:#aeb8c7}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #6f9eff;outline-offset:2px}button.active,button[aria-pressed=true],sp-action-button.active{border-color:#6f9eff;background:#203753}button.primary,sp-action-button.primary{background:#3479df;border-color:#3479df;color:white}button[hidden],section[hidden],input[hidden],canvas[hidden],p[hidden],span[hidden]{display:none!important}.panel-shell{display:flex;flex-direction:column;height:100vh;min-width:0;padding:14px 16px 0;overflow-y:auto}.panel-heading{display:flex;align-items:center;justify-content:space-between;flex-shrink:0;padding-bottom:12px}h1{line-height:1.25;margin:0;font-weight:700}.panel-heading p{color:#aeb8c7;margin:4px 0 0}.panel-meta{display:flex;flex-direction:column;align-items:flex-end;color:#8793a4;margin-left:14px}.panel-meta button{margin-bottom:5px}.connection-band{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;background:#1b1e24;border:1px solid #343b47;border-radius:8px;padding:10px 12px;flex-shrink:0}.connection-copy{display:flex;flex-direction:column;margin-right:12px}.connection-copy strong{}.connection-copy span{color:#aeb8c7;margin-top:3px}.connection-actions{display:flex;flex-wrap:wrap;margin-top:4px}.connection-actions button,.connection-actions sp-action-button{margin:3px 8px 3px 0}.tips{position:relative;flex-shrink:0;border:1px solid #354359;border-radius:8px;background:#161e2a;margin:10px 0;padding:11px 32px 11px 12px;line-height:1.5}.tips strong{color:#ceddf6}.tips p{color:#aeb8c7;margin:4px 0 0}#dismiss-tips{position:absolute;right:5px;top:5px;border:0;background:none;padding:0 7px;}.toolbar{display:flex;align-items:center;flex-wrap:wrap;margin-bottom:8px}.panel-controls{flex-shrink:0;padding-top:8px}input,select{color:#f3f5f8;background:#10141b;border:1px solid #414a59;border-radius:5px;padding:7px 9px;min-width:0}#search{flex:1;max-width:500px;min-width:120px;margin-right:10px;height:30px}.size-buttons{display:flex}.size-buttons button,.size-buttons sp-action-button{border-radius:4px;padding:4px 9px;margin-right:4px}.filter-buttons{display:flex;flex-wrap:wrap;margin-right:auto}.filters button,.filters sp-action-button{margin:3px 6px 3px 0}.advanced{color:#aeb8c7;margin:4px 0 8px}.advanced summary{cursor:pointer;padding:5px 0}.pipeline{display:flex;flex-wrap:wrap}.pipeline label{display:flex;align-items:center;margin:6px 12px 6px 0}.pipeline select{margin-left:8px;max-width:200px}#selection{display:flex;flex-wrap:wrap;align-items:center;padding:7px 0}#selection label{margin:6px 10px}#selection input{max-width:190px}.notice{color:#b3b3b3}.library-heading{display:flex;justify-content:space-between;color:#aeb8c7;padding:9px 1px;flex-shrink:0}.library-heading>span:first-child{font-weight:600;color:#edf1f7}#source-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-left:15px}.library-scroll{flex:1;min-height:150px;overflow-y:auto;overflow-x:hidden;padding-bottom:8px}.grid{display:flex;flex-wrap:wrap;align-content:flex-start;width:100%}.card{position:relative;border:1px solid #333b48;border-radius:8px;background:#1b1e24;overflow:hidden;margin:0 8px 10px 0;flex:0 0 auto;min-width:0}.card.selected{border-color:#6f9eff;background:#202f47}.choose{display:block;width:100%;background:transparent;border:0;border-radius:0;padding:0;text-align:left;white-space:normal}.choose:hover{background:#252a33}.choose canvas,.choose img{display:block;width:100%;height:auto;object-fit:contain;background:#10141b}.card-copy{display:block;padding:9px 10px 7px}.card-copy strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}.card-copy small{display:none}.favorite{position:absolute;top:6px;right:6px;padding:2px 7px;min-height:24px;background:#151922;border-radius:5px;border:1px solid #4b5564;color:#f3d398}.input-lut{min-height:22px;padding:2px 10px;margin:0 10px 9px}.hide-labels .card-copy,.hide-labels .input-lut{display:none}.empty{padding:0;margin:0 0 12px;text-align:center;color:#b3b3b3;}.preview-sizing{display:flex;align-items:center;width:100%;margin-bottom:7px}.preview-sizing label{margin-right:12px;white-space:nowrap}.preview-sizing input{flex:1;padding:0;max-width:480px}.preview-sizing span{margin-left:12px;color:#aeb8c7;white-space:nowrap}footer{flex-shrink:0;border-top:1px solid #303847;padding:11px 0 8px;color:#aeb8c7}footer button,footer sp-action-button{margin-top:6px;min-height:22px;}#status{display:block;line-height:1.5}.harness-only{display:flex;align-items:center;border-top:1px dashed #343b47;padding:7px 0;color:#8793a4;flex-shrink:0}.harness-only button{min-height:22px;margin:0 10px}#lut-path{display:block;width:100%;margin:7px 0}body.host-uxp .harness-only,body.host-uxp #reference{display:none}@media(max-width:450px){.panel-shell{padding:10px 10px 0}.panel-heading p{}.panel-meta{}.connection-band{padding:8px}.size-buttons{margin-top:6px}#search{max-width:none}.pipeline label{display:block}.pipeline select{margin:4px 0;width:100%}.tips{}h1{}}
+[hidden]{display:none!important}.preview-sizing sp-slider{flex:1;min-width:80px;max-width:480px}sp-action-button{display:inline-flex;align-items:center;justify-content:center}#preview-size{min-width:60px}.advanced .notice{margin:4px 0}.host-uxp .grid .choose{cursor:pointer}
+/* Spectrum V1 workflow glyphs, at their intended 18 px UI size. */
+.spectrum-icon{display:inline-block;width:18px!important;height:18px!important;min-width:18px;flex:0 0 18px;vertical-align:middle;object-fit:contain;pointer-events:none}
+.has-icon{display:inline-flex;align-items:center;justify-content:center}
+.has-icon>.spectrum-icon{margin-right:6px}.has-icon.icon-only>.spectrum-icon{margin-right:0}
+.control-label{pointer-events:none}.icon-only{width:30px;min-width:30px;height:30px;padding:5px;border-radius:4px}
+.size-buttons .icon-only{width:30px;padding:5px}.size-buttons .active{background:#203753;border-color:#6f9eff}
+.search-box{display:flex;align-items:center;flex:1;max-width:500px;min-width:120px;margin-right:10px;border:1px solid #414a59;border-radius:4px;background:#10141b;height:30px}
+.search-box>.spectrum-icon{margin-left:8px;margin-right:5px}.search-box #search{border:0;background:transparent;margin:0;width:100%;height:28px;padding:5px 6px;max-width:none;min-width:0}
+.search-box:focus-within{outline:2px solid #6f9eff;outline-offset:1px}.search-box #search:focus-visible{outline:0}
+.card .favorite.icon-only{display:flex;width:26px;min-width:26px;height:26px;padding:4px}.card .input-lut{display:inline-flex}.card .input-lut>.spectrum-icon{width:14px!important;height:14px!important;min-width:14px;flex-basis:14px}
+.hide-labels .card .input-lut{display:none}#dismiss-tips.icon-only{width:24px;min-width:24px;height:24px;padding:3px}
+.favorite sp-icon[name="ui:Star"]{color:#f3d398}
+@media(max-width:450px){.search-box{max-width:none;min-width:100px;margin-right:6px}.size-buttons{margin-top:0}.size-buttons .icon-only{width:28px;min-width:28px;padding:4px}}
+.filter-buttons #count{margin-left:4px}
+.header-links{display:flex;align-items:center;justify-content:flex-end;margin-bottom:6px}.header-links #language{width:100px;height:28px;min-height:28px;padding:3px 5px;}.header-links sp-picker#language{padding:0}.header-links a{display:inline-block;margin-left:10px;color:#a8c5f9;text-decoration:none;white-space:nowrap}.header-links a:hover{text-decoration:underline}.header-links a:focus-visible{outline:2px solid #6f9eff;outline-offset:3px}html[lang=ja]{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif}.panel-heading>div:first-child{min-width:0}.panel-heading p{line-height:1.4}
+@media(max-width:450px){.panel-heading{align-items:flex-start;flex-wrap:wrap}.panel-meta{margin-left:auto;max-width:100%}.panel-heading>div:first-child{margin-bottom:8px}.header-links #language{width:90px}}
+
+/* UXP needs an explicit viewport height and foreground on SVG paths. */
+.host-uxp .panel-shell{height:100vh;padding:10px 12px 0}.host-uxp{height:100%;}.host-uxp .panel-heading p{display:none}.host-uxp h1{}.host-uxp .panel-heading{flex-wrap:wrap}.host-uxp .panel-meta{margin-left:auto}.host-uxp .connection-band{padding:6px 8px}.host-uxp sp-action-button{min-height:26px;padding:3px 8px}.host-uxp .header-links{margin-bottom:2px}
+
+.host-uxp footer{display:flex;flex-direction:column;align-items:flex-start;width:100%}.host-uxp #status{width:100%;white-space:normal}.host-uxp .preview-sizing{flex-shrink:0}.host-uxp .panel-heading{align-items:flex-start}
+
+/* One compact desktop type size across native controls and panel copy.
+   Set text elements explicitly: UXP controls do not all inherit browser defaults. */
+body,button,input,select,sp-action-button,sp-picker,sp-menu-item,h1,p,span,label,strong,small,summary,a,footer,.panel-meta,.advanced,.library-heading,.empty,.input-lut,.harness-only{
+ font-size:12px;
+}
+body,button,input,select,sp-action-button,sp-picker,sp-menu-item{
+ font-family:"Adobe Clean",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+h1{font-weight:600}.control-label{font-family:inherit;font-size:12px}
+.empty-state{display:flex;flex-direction:column;align-items:center;padding:50px 16px;text-align:center}
+.empty-state[hidden]{display:none}.empty-state .primary{flex-shrink:0;align-self:center}
+.notice,.empty,.tips p,#source-label,#status{color:#b3b3b3;font-weight:400;line-height:1.5}
+
+/* Header actions are shared by the prototype and installed panel. */
+.header-links{flex-wrap:wrap;max-width:100%}.header-links #diagnostics{margin:0 0 0 10px}.panel-meta{max-width:100%}.panel-heading{flex-wrap:wrap}.header-links #language{flex-shrink:0}
+
+/* Shared compact layout for the browser harness and native panel. */
+.compact-panel .panel-shell{padding:10px 12px 0;overflow:hidden}
+.compact-panel .panel-heading{align-items:center;flex-wrap:nowrap;padding-bottom:8px;min-height:34px}
+.compact-panel .prototype-heading-left{display:flex;align-items:center;gap:14px;flex:1;min-width:0}
+.compact-panel #summary,.compact-panel .panel-meta>span{display:none}
+.compact-panel .panel-meta{margin-left:8px}.compact-panel .header-links{flex-wrap:nowrap;margin:0;gap:6px}
+.compact-panel .header-links a,.compact-panel .header-links #diagnostics{margin:0}
+.compact-panel .connection-actions{flex-wrap:nowrap;margin:0;gap:4px}
+.compact-panel .connection-actions button{margin:0;border-radius:4px;padding:4px 7px}
+.compact-panel #diagnostics,.compact-panel #show-tips{width:28px;min-width:28px;height:28px;padding:4px;border-radius:4px;margin:0}
+.compact-panel #diagnostics .control-label,.compact-panel #show-tips .control-label{display:none}
+.compact-panel #diagnostics .spectrum-icon,.compact-panel #show-tips .spectrum-icon{margin:0}
+.compact-panel #tips{position:absolute;z-index:5;right:12px;top:44px;max-width:440px;box-shadow:0 6px 24px #0009}
+.compact-panel .panel-controls{padding:0}
+.compact-panel .prototype-search-row{display:flex;flex-wrap:nowrap;gap:8px;margin-bottom:8px}
+.compact-panel .search-box{max-width:none;margin:0;min-width:90px}
+.compact-panel .filter-buttons{flex-wrap:nowrap;margin:0;gap:4px}
+.compact-panel .filter-buttons button{border-radius:4px;padding:4px 8px}
+.compact-panel .prototype-role-row{display:flex;align-items:center;flex-wrap:nowrap;gap:6px;margin-bottom:10px}
+.compact-panel .role-toggle{display:flex;min-width:0;flex:1;max-width:480px}
+.compact-panel .role-toggle button{display:flex;flex-direction:column;align-items:flex-start;min-width:0;flex:1;max-width:240px;padding:5px 10px;border-radius:0;line-height:1.3;margin:0}
+.compact-panel .role-toggle button:first-child{border-radius:4px 0 0 4px}.compact-panel .role-toggle button:last-child{border-radius:0 4px 4px 0}
+.compact-panel .role-selection-name{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#aeb8c7;margin-top:2px}
+.compact-panel #labels,.compact-panel #original,.compact-panel #clear-role{border-radius:4px;margin:0;min-height:28px;padding:4px 8px}
+.compact-panel #labels{margin-left:auto}.compact-panel #clear-role:disabled{opacity:.4;cursor:default}
+.compact-panel .library-scroll{min-height:80px}
+.compact-panel .card{border-radius:5px}.compact-panel .card.selected{border:2px solid #6f9eff}
+.compact-panel .choose{position:relative}
+.compact-panel .card-copy{position:absolute;bottom:0;left:0;right:0;padding:6px 8px;background:rgba(9,11,15,.6);color:#f3f5f8;pointer-events:none;text-shadow:0 1px 2px #0008}
+.compact-panel .selection-badge{position:absolute;top:6px;left:6px;border-radius:3px;padding:3px 6px;background:#203753;color:#edf1f7}
+.compact-panel footer{padding:6px 0 4px}.compact-panel .preview-sizing{margin:0;gap:6px;flex-wrap:wrap}
+.compact-panel .preview-sizing label{display:none}.compact-panel .preview-sizing input{max-width:260px;min-width:60px}
+.compact-panel .preview-sizing span{margin-left:0}.compact-panel .size-buttons{margin:0}.compact-panel .size-buttons button{margin-top:0}
+.compact-panel #status{margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.compact-panel .advanced{margin:2px 0 0;max-height:210px;overflow:auto}.compact-panel .advanced summary{padding:3px 0}
+.compact-panel #selection{padding:0}.compact-panel .advanced .notice{margin:4px 0}
+.compact-panel .library-heading{padding:4px 0}.compact-panel .harness-only{padding:4px 0}
+@media(max-width:780px){
+ .compact-panel .prototype-heading-left{gap:8px}.compact-panel .connection-actions .control-label{display:none}
+ .compact-panel .connection-actions .spectrum-icon{margin:0}.compact-panel .connection-actions button{min-width:28px}
+ .compact-panel #labels .control-label,.compact-panel #original .control-label{display:none}
+ .compact-panel #labels .spectrum-icon,.compact-panel #original .spectrum-icon{margin:0}
+}
+@media(max-width:480px){
+ .compact-panel .panel-heading{flex-wrap:wrap;gap:6px}.compact-panel .panel-meta{margin-left:auto}
+ .compact-panel .filter-buttons button{font-size:0;padding:4px 6px}
+ .compact-panel .filter-buttons button>span:not(#count){display:none}
+ .compact-panel .filter-buttons button>.spectrum-icon{margin:0}.compact-panel .filter-buttons #count{font-size:12px}
+ .compact-panel .role-toggle button{padding:5px 7px}.compact-panel #clear-role{padding:4px 6px}
+ .compact-panel .prototype-role-row{gap:4px}.compact-panel .panel-heading>div:first-child{margin-bottom:0}
+}
+/* Keep icon-only controls named for keyboard and assistive-technology users. */
+@media(max-width:780px){
+ .compact-panel .connection-actions .control-label,.compact-panel #labels .control-label,.compact-panel #original .control-label{display:block;position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+}
+@media(max-width:480px){
+ .compact-panel .filter-buttons button>span:not(#count){display:block;position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+}
+@media(max-width:480px){.compact-panel .prototype-heading-left{flex:1 0 100%}}
+/* Lightroom-style grouping between preset thumbnail sizes and continuous scale. */
+.compact-panel .preview-sizing .size-buttons{border-right:1px solid #3d424a;padding-right:10px;margin-right:4px;align-items:center}
+
+[hidden]{display:none!important}
+.compact-panel #details-toggle{background:transparent;border:0;padding:3px 0;margin:0;align-self:flex-start}
+/* Spectrum action buttons otherwise retain a single-line native height. */
+.host-uxp.compact-panel .role-toggle sp-action-button{height:44px;min-height:44px;align-items:flex-start;justify-content:center}

@@ -1,0 +1,79 @@
+import {test,expect} from '@playwright/test';
+import {makeCube} from '../src/core/cube.js';
+test('browse, transform, hold original, favorites, tags and honest host status',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('/');await expect(page.locator('.card')).toHaveCount(6);
+ await page.waitForFunction(()=>document.getElementById('reference').getContext('2d').getImageData(460,78,1,1).data[3]===255);
+ const pixel=()=>page.locator('#reference').evaluate(c=>Array.from(c.getContext('2d').getImageData(460,78,1,1).data));
+ const original=await pixel();await page.getByRole('button',{name:'Preview Cool air',exact:true}).click();
+ await expect.poll(pixel).not.toEqual(original);
+ await page.getByRole('button',{name:'Hold for original'}).focus();await page.keyboard.down('Space');await expect.poll(pixel).toEqual(original);await page.keyboard.up('Space');await expect.poll(pixel).not.toEqual(original);
+ await page.getByRole('button',{name:'Favorite Cool air',exact:true}).click();await page.getByRole('button',{name:'Favorites',exact:true}).click();await expect(page.locator('.card')).toHaveCount(1);
+ await page.locator('.advanced summary').click();await page.locator('#tags').fill('winter, blue');await page.locator('#tags').press('Tab');await page.locator('#search').fill('winter');await expect(page.locator('.card')).toHaveCount(1);await page.locator('#search').fill('unknown');await expect(page.locator('#empty')).toBeVisible();
+ await page.getByRole('button',{name:'Show Lumetri instructions'}).click();await expect(page.getByRole('status')).toContainText('Nothing has been applied');
+ await page.reload();await page.getByRole('button',{name:'Favorites',exact:true}).click();await expect(page.locator('.card')).toHaveCount(1);expect(errors).toEqual([]);
+});
+test('file import deduplicates, rejects invalid data, and treats names as text',async({page})=>{
+ await page.goto('/');await expect(page.locator('.card')).toHaveCount(6);
+ const cube=Buffer.from(makeCube('test',x=>x.map(v=>v*.7),2));
+ await page.locator('#lut-files').setInputFiles([{name:'<img onerror=alert(1)>.cube',mimeType:'text/plain',buffer:cube},{name:'duplicate.cube',mimeType:'text/plain',buffer:cube},{name:'bad.cube',mimeType:'text/plain',buffer:Buffer.from('LUT_1D_SIZE 2')}]);
+ await expect(page.locator('.card')).toHaveCount(7);await expect(page.getByRole('status')).toContainText('1 duplicates skipped · 1 unsupported');await expect(page.locator('#grid img:not(.spectrum-icon)')).toHaveCount(0);
+});
+test('narrow layout does not overflow and reference lock toggles',async({page})=>{await page.setViewportSize({width:390,height:844});await page.goto('/');await expect(page.locator('.card')).toHaveCount(6);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.locator('#lock').click();await expect(page.locator('#lock')).toHaveAttribute('aria-pressed','false');});
+test('panel layout: sizes, fit, labels, dismissible tips and no standalone sidebar',async({page})=>{
+ await page.setViewportSize({width:700,height:800});await page.goto('/');await expect(page.locator('.card')).toHaveCount(6);
+ await expect(page.locator('aside')).toHaveCount(0);await expect(page.locator('#reference')).toBeHidden();
+ await page.getByRole('button',{name:'Small previews'}).click();const small=await page.locator('.card').first().evaluate(el=>el.getBoundingClientRect().width);
+ await page.getByRole('button',{name:'Fit to window'}).click();const fit=await page.locator('.card').first().evaluate(el=>el.getBoundingClientRect().width);expect(fit).toBeGreaterThan(small*2);
+ await page.getByRole('button',{name:'Hide labels'}).click();await expect(page.locator('.card-copy').first()).toBeHidden();
+ await expect(page.locator('#tips')).toBeHidden();await page.getByRole('button',{name:'Show tips'}).click();await expect(page.locator('#tips')).toBeVisible();await page.getByRole('button',{name:'Dismiss tips'}).click();await expect(page.locator('#tips')).toBeHidden();
+});
+test('language switch persists, translates state changes and preserves LUT names/icons',async({page})=>{
+ await page.setViewportSize({width:390,height:760});await page.goto('/');await expect(page.locator('.card')).toHaveCount(6);
+ await page.locator('#language').selectOption('ja');await expect(page.locator('html')).toHaveAttribute('lang','ja');
+ await expect(page.locator('#folder')).toHaveText('フォルダーを追加');await expect(page.locator('#search')).toHaveAttribute('placeholder','LUT 名やタグを検索');
+ await page.locator('#lock').click();await expect(page.locator('#lock')).toHaveText('参照フレームの固定を解除');await expect(page.locator('#lock img')).toHaveAttribute('data-icon','LockOpen');
+ await page.getByRole('button',{name:'Cool air をプレビュー',exact:true}).click();await expect(page.locator('#selection-name')).toHaveText('Cool air');await expect(page.getByRole('status')).toContainText('まだ適用されていません');
+ await expect(page.locator('#github-project')).toHaveAttribute('href','https://github.com/bernhardsf/lut-navigator');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await page.reload();await expect(page.locator('#language')).toHaveValue('ja');await expect(page.locator('#folder')).toHaveText('フォルダーを追加');
+ await page.locator('#language').selectOption('en');await expect(page.locator('#folder')).toHaveText('Add folder');await expect(page.locator('#lock')).toHaveText('Reference locked');
+});
+for(const [code,folder,diagnostics,locked,placeholder] of [
+ ['es','Añadir carpeta','Copiar diagnóstico','Referencia desbloqueada','Buscar LUTs o etiquetas'],
+ ['de','Ordner hinzufügen','Diagnose kopieren','Referenz freigegeben','LUTs oder Tags suchen']
+])test(`${code}: translated header, state changes, remembered language and narrow layout`,async({page})=>{
+ await page.setViewportSize({width:390,height:844});await page.goto('/');await expect(page.locator('.card')).toHaveCount(6);
+ await page.locator('#language').selectOption(code);
+ if(code==='de'){await expect(page.locator('.input-lut')).toHaveCount(0);await expect(page.locator('[data-lut-role=technical]')).toContainText('Technical');await expect(page.locator('[data-lut-role=creative]')).toContainText('Creative');}
+ await expect(page.locator('#folder')).toHaveText(folder);
+ await expect(page.locator('.header-links #diagnostics')).toHaveText(diagnostics);
+ await expect(page.locator('footer #diagnostics')).toHaveCount(0);
+ await expect(page.locator('#search')).toHaveAttribute('placeholder',placeholder);
+ await page.locator('#lock').click();await expect(page.locator('#lock')).toHaveText(locked);
+ await expect(page.locator('.card-copy strong').filter({hasText:'Cool air'})).toHaveText('Cool air');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await page.reload();await expect(page.locator('#language')).toHaveValue(code);await expect(page.locator('#folder')).toHaveText(folder);
+ await page.locator('#language').selectOption('en');await expect(page.locator('#diagnostics')).toHaveText('Copy diagnostics');
+});
+
+test('compact prototype: filters beside search, role-specific selection and clearing',async({page})=>{
+ await page.setViewportSize({width:1000,height:700});await page.goto('/');await expect(page.locator('.card')).toHaveCount(6);
+ await expect(page.locator('.input-lut')).toHaveCount(0);await expect(page.locator('.pipeline')).toBeHidden();
+ const search=await page.locator('.search-box').boundingBox(),filters=await page.locator('.filter-buttons').boundingBox(),grid=await page.locator('#grid').boundingBox();
+ expect(filters.x).toBeGreaterThan(search.x+search.width);expect(Math.abs(filters.y-search.y)).toBeLessThan(5);expect(grid.y).toBeLessThan(180);
+ await page.getByRole('button',{name:'Preview Cool air',exact:true}).click();await expect(page.locator('#creative-selection')).toHaveText('Cool air');
+ await page.getByRole('button',{name:'Technical',exact:true}).click();await expect(page.locator('.card.selected')).toHaveCount(0);
+ await page.getByRole('button',{name:'Preview Neutral',exact:true}).click();await expect(page.locator('#technical-selection')).toHaveText('Neutral');
+ await expect(page.locator('.card.selected')).toContainText('Neutral');
+ await page.getByRole('button',{name:'Creative',exact:true}).click();await expect(page.locator('.card.selected')).toContainText('Cool air');
+ await expect(page.locator('#technical-selection')).toHaveText('Neutral');await expect(page.locator('#creative-selection')).toHaveText('Cool air');
+ const selectedPreview=()=>page.locator('.card.selected canvas').evaluate(canvas=>canvas.toDataURL());
+ await page.waitForFunction(()=>{const c=document.querySelector('.card.selected canvas');return c.width>200&&c.getContext('2d').getImageData(0,0,1,1).data[3]===255;});
+ const composed=await selectedPreview();
+ await page.getByRole('button',{name:'Technical',exact:true}).click();await expect.poll(selectedPreview).toBe(composed);
+ await page.getByRole('button',{name:'Creative',exact:true}).click();await expect.poll(selectedPreview).toBe(composed);
+
+ await page.locator('#clear-role').click();await expect(page.locator('.card.selected')).toHaveCount(0);await expect(page.locator('#creative-selection')).toHaveText('None');await expect(page.locator('#technical-selection')).toHaveText('Neutral');
+ await page.getByRole('button',{name:'Technical',exact:true}).click();await expect(page.locator('.card.selected')).toContainText('Neutral');
+ await page.locator('.advanced summary').click();await page.locator('#prepare').click();await expect(page.locator('#lumetri-target')).toContainText('Basic Correction');
+});
