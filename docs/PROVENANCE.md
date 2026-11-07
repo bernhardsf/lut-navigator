@@ -7,11 +7,11 @@ Created independently on 2026-11-05 for Bernhard Schmidt. No files, history, nat
 - UI, CSS, tests, library logic and dev server: newly authored for this repository. On 2026-11-05 the user explicitly requested their existing customized panel as the visual reference. Its HTML and style declarations were inspected to establish layout/appearance requirements; see DESIGN_REFERENCE.md. No vendor application logic or sample implementations were copied.
 - Runtime PNG dependency: fast-png (MIT), with fflate and iobuffer; bundled license texts are included in dist/THIRD_PARTY_LICENSES.txt. Development dependencies and their resolved versions are recorded in package-lock.json.
 
-License selection and publication are pending. Do not copy vendor assets or remove someone else's attribution to present inherited work as original.
+The GitHub repository was initialized by its owner with GPL-3.0; that license is retained. The repository remains private at the owner’s request. Do not copy vendor assets or remove someone else's attribution to present inherited work as original.
 
 ## Spectrum V1 icons (2026-11-06)
 
-Official Adobe Spectrum first-generation 18 px workflow artwork is curated from `@adobe/spectrum-css-workflow-icons@1.7.0`, pinned to avoid later Spectrum 2 designs. `scripts/icons.mjs` produces the subset in `src/icons`; geometry is unchanged, with explicit foreground fill for UXP SVG image rendering. The Apache-2.0 license and Adobe copyright notice are preserved alongside the assets and in the UXP distribution. These third-party icons are not claimed as original artwork. UXP uses its built-in `sp-icon` UI glyphs for search, stars, close and information; the remaining workflow icons use packaged SVG images. Browser previews use the official SVG subset throughout. No React or Spectrum 2 component runtime is added.
+Official Adobe Spectrum first-generation 18 px workflow artwork is curated from `@adobe/spectrum-css-workflow-icons@1.7.0`, pinned to avoid later Spectrum 2 designs. `scripts/icons.mjs` produces the subset in `src/icons`; geometry is unchanged, with explicit foreground fill for UXP SVG image rendering. The Apache-2.0 license and Adobe copyright notice are preserved alongside the assets and in the UXP distribution. These third-party icons are not claimed as original artwork. Both UXP and the browser now use the same packaged SVG subset, including search, stars, close and information. This avoids runtime-specific native glyph variants. No React or Spectrum 2 component runtime is added.
 
 ## Language controls (2026-11-06)
 
@@ -24,3 +24,7 @@ English/Japanese interface copy in src/i18n.js was newly authored for this rebui
 ## Additional locales and shared header (2026-11-06)
 
 Spanish and German translations are newly authored in src/locales.js alongside the existing Japanese catalog. All three catalogs cover 90 interface strings and preserve dynamic substitution fields. The browser prototype and native build share index.html, styling and translation behavior; diagnostics now lives beside the language and GitHub controls in the top-right header. Native language menus are generated from the shared locale list.
+
+## Project logo (2026-11-07)
+
+`assets/lut-navigator.svg` is newly authored geometric artwork for this project, based on the owner’s chosen four-tile concept. It uses only solid fills, without gradients, filters or shadows. It is distinct from the licensed Adobe workflow icons.

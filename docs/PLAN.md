@@ -48,3 +48,9 @@ The approved compact prototype now feeds the native extension through shared com
 ## Rendering policy integration — 2026-11-07
 
 The prototype's render-all option now ships in the native development build. Both modes prioritize visible cards. Native rendering uses cancellable cooperative batches and reserved image dimensions; scroll/resize wakes the queue, with a pending-work polling fallback. More advanced caching, virtualization and performance benchmarking remain in Milestone 3.
+
+## Selection and compact UI follow-up — 2026-11-07
+
+Selection now updates highlights and details without replacing thumbnail nodes or restarting render work. A first No LUT / Original card bypasses the active stage; the other stage is retained. The header includes the selected flat project logo and an icon-only Details disclosure. Filters use All plus icon-only Recent and Favorites, and Clear is icon-only. Native builds remove body-class stylesheet scoping after Premiere showed inconsistent descendant styling on interaction. Both hosts use the same pinned Spectrum V1 SVGs.
+
+The browser-only Creative intensity experiment overlays a 0–100% slider on the selected card and renders only that card when changed. Review the design and validate color behavior before adding a native intensity control. The owner-selected GitHub GPL-3.0 license is retained; the repository stays private per the owner's explicit request.
