@@ -1,7 +1,7 @@
 // Curate Spectrum V1 artwork from Adobe's last first-generation package.
 import {readFile,writeFile,mkdir,copyFile} from 'node:fs/promises';
 const root='node_modules/@adobe/spectrum-css-workflow-icons';
-const names=['Search','FolderAdd','Add','LockClosed','LockOpen','ViewGrid','ClassicGridView','ViewSingle','FullScreen','Star','StarOutline','History','Visibility','VisibilityOff','Close','Copy','InfoOutline','Image','Import','Text','Properties'];
+const names=['Search','FolderAdd','Add','LockClosed','LockOpen','ViewGrid','ClassicGridView','ViewSingle','FullScreen','Star','StarOutline','History','Visibility','VisibilityOff','Close','Copy','InfoOutline','Image','Import','Text','Properties','Switch'];
 await mkdir('src/icons',{recursive:true});
 for(const name of names){
  const source=await readFile(`${root}/dist/18/${name}.svg`,'utf8');

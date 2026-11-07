@@ -17,7 +17,7 @@ export function setControl(element,name,label='') {
  element.classList.toggle('icon-only',!label);
 }
 export function decorateControls(){
- const map={folder:'FolderAdd','empty-folder':'FolderAdd',import:'Add',lock:'LockClosed','show-tips':'InfoOutline','copy-path':'Copy',labels:'VisibilityOff',original:'Visibility',diagnostics:'InfoOutline','load-image':'Image',prepare:'Import','clear-conversion':'Close'};
+ const map={folder:'FolderAdd','empty-folder':'FolderAdd',import:'Add',lock:'LockClosed','show-tips':'InfoOutline','copy-path':'Copy',labels:'VisibilityOff',original:'Switch',diagnostics:'InfoOutline','load-image':'Image',prepare:'Import','clear-conversion':'Close'};
  for(const [id,icon] of Object.entries(map)){const element=document.getElementById(id);if(element)setControl(element,icon,element.textContent);}
  const close=document.getElementById('dismiss-tips');setControl(close,'Close');close.title='Dismiss tips';
  const icons={'180':'ViewGrid','300':'ClassicGridView','460':'ViewSingle',fit:'FullScreen'};
