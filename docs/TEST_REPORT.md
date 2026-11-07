@@ -37,3 +37,7 @@ Prototype-only change. Nine browser/simulated-native tests passed, including com
 Shared composition replaces the prototype-only layout. Core tests: 11 passing. Browser and simulated-host tests: 9 passing. The native bundle test covers hidden instructions until requested, role-specific Basic/Creative guidance, retained independent selections, clearing only the active role, language persistence and the personal project link. It loads the built native stylesheet.
 
 Installed using Adobe's installer without restarting Premiere Beta. In the disposable Navigator-Smoke project, the new header, role controls, footer divider, empty-state CTA and reference lock were observed. Spectrum's single-line default height was corrected for the two-line role controls. File-picker automation was interrupted; this pass does not claim native LUT import, overlay rendering, role switching with loaded LUTs, color matching or save/reopen validation.
+
+## Prototype render policy — 2026-11-07
+
+11 core/adapter/localization tests and 10 browser/simulated-host tests pass. A 30-card browser regression checks that offscreen cards stay unrendered in visible-only mode, all filtered cards render without scrolling in render-all mode, switching back stops queued offscreen work for a changed stage, scrolling triggers deferred renders, and the preference survives reload and localization. Footer checkbox visually verified in the browser. Installed Premiere extension unchanged.

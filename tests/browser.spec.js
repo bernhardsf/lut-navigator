@@ -77,3 +77,24 @@ test('compact prototype: filters beside search, role-specific selection and clea
  await page.getByRole('button',{name:'Technical',exact:true}).click();await expect(page.locator('.card.selected')).toContainText('Neutral');
  await page.locator('.advanced summary').click();await page.locator('#prepare').click();await expect(page.locator('#lumetri-target')).toContainText('Basic Correction');
 });
+
+test('prototype render policy covers offscreen cards, cancels background work and persists',async({page})=>{
+ await page.setViewportSize({width:700,height:500});await page.goto('/');await expect(page.locator('.card')).toHaveCount(6);
+ const policy=page.getByRole('checkbox',{name:'Render all previews'});
+ await expect(policy).not.toBeChecked();
+ await page.locator('#lut-files').setInputFiles(Array.from({length:24},(_,i)=>({name:`Batch ${i}.cube`,mimeType:'text/plain',buffer:Buffer.from(makeCube(`batch-${i}`,rgb=>rgb.map(v=>v*(.5+i/100)),2))})));
+ await expect(page.locator('.card')).toHaveCount(30);
+ const last=page.locator('.card canvas').last();
+ const alpha=()=>last.evaluate(canvas=>canvas.getContext('2d').getImageData(0,0,1,1).data[3]);
+ await expect.poll(()=>page.locator('.card canvas').first().evaluate(c=>c.getContext('2d').getImageData(0,0,1,1).data[3])).toBe(255);
+ expect(await alpha()).toBe(0);await expect(last).not.toHaveAttribute('data-job',/./);
+ await policy.check();
+ await expect.poll(()=>page.locator('.card canvas').evaluateAll(canvases=>canvases.filter(c=>c.getContext('2d').getImageData(0,0,1,1).data[3]===255).length)).toBe(30);
+ // Switching back must not continue an offscreen batch for a changed stage.
+ await page.getByRole('button',{name:'Technical',exact:true}).click();await policy.uncheck();
+ await expect.poll(()=>page.locator('.card canvas').first().evaluate(c=>c.getContext('2d').getImageData(0,0,1,1).data[3])).toBe(255);
+ expect(await alpha()).toBe(0);await expect(last).not.toHaveAttribute('data-job',/./);
+ await last.scrollIntoViewIfNeeded();await expect.poll(alpha).toBe(255);
+ await policy.check();await page.reload();await expect(policy).toBeChecked();
+ await page.locator('#language').selectOption('de');await expect(page.getByRole('checkbox',{name:'Alle Vorschauen rendern'})).toBeChecked();
+});

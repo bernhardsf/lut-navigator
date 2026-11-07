@@ -8,13 +8,16 @@ import {host} from './adapters/browser.js';
 const $=id=>document.getElementById(id);
 let metadata={};try{metadata=JSON.parse(localStorage.getItem('lut-navigator:v1')||'{}')}catch{}
 if(!metadata||typeof metadata!=='object'||Array.isArray(metadata))metadata={};
-let role='creative';
+let role='creative',renderAll=false;
+try{renderAll=localStorage.getItem('lut-navigator:render-all')==='true';}catch{}
 let items=[], filter='all', selected='', locked=true, original=false, errors=0, sourceVersion=0, sequence=0, active=null, jobs=[], reference, observer;
 const worker=new Worker(new URL('./worker.js',import.meta.url),{type:'module'});
 const cache=new Map();
 const prototype=setupPanelLayout();
 const panel=bindPanelControls({redraw:()=>{if(reference){drawGrid();updatePreview();}}});
 setControl($('diagnostics'),'Copy','Copy diagnostics');
+$('render-all').checked=renderAll;
+$('render-all').onchange=()=>{renderAll=$('render-all').checked;try{localStorage.setItem('lut-navigator:render-all',String(renderAll));}catch{}drawGrid();};
 function status(source,params){message($('status'),source,params);}
 function save(){try{localStorage.setItem('lut-navigator:v1',JSON.stringify(metadata))}catch{status('Could not save library preferences.');}}
 function paint(canvas,pixels,w,h){canvas.width=w;canvas.height=h;canvas.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(pixels),w,h),0,0);}
@@ -32,8 +35,29 @@ function options(){for(const role of ['technical','creative']){const select=$(ro
 function choose(item){selected=item.id;$(role).value=item.id;item.usedAt=Date.now();record(item);$('selection').hidden=false;$('selection-name').textContent=item.name;$('tags').value=item.tags.join(', ');updatePreview();drawGrid();status('Preview only · This LUT has not been applied in Premiere.');}
 function drawGrid(){if(!reference)return;prototype.render(role,r=>items.find(item=>item.id===$(r).value));observer?.disconnect();jobs=jobs.filter(j=>j.canvas===$('reference'));const grid=$('grid');grid.replaceChildren();const visible=filterLibrary(items,{query:$('search').value,filter});$('count').textContent=items.length;$('visible-count').textContent=visible.length;$('empty-state').hidden=!!visible.length;$('empty-folder').hidden=items.length>0;message($('empty'),items.length?'No matching LUTs.':'Choose a LUT folder to browse your looks.');
 const small=document.createElement('canvas');const scale=Math.min(480/reference.width,320/reference.height,1);small.width=Math.max(1,Math.round(reference.width*scale));small.height=Math.max(1,Math.round(reference.height*scale));const full=document.createElement('canvas');paint(full,reference.data,reference.width,reference.height);small.getContext('2d').drawImage(full,0,0,small.width,small.height);const pixels=small.getContext('2d').getImageData(0,0,small.width,small.height).data;
-observer=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){const canvas=entry.target;const item=items.find(x=>x.id===canvas.dataset.item);const technical=items.find(x=>x.id===$('technical').value),creative=items.find(x=>x.id===$('creative').value);const candidateStages=role==='technical'?[item.lut,creative?.lut]:[technical?.lut,item.lut];enqueue(canvas,original?[]:candidateStages.filter(Boolean),`thumb:${sourceVersion}:${role}:${technical?.id||''}:${creative?.id||''}:${item.id}:${original}`,pixels,small.width,small.height);observer.unobserve(canvas);}},{rootMargin:'150px'});
-for(const item of visible){const card=document.createElement('article');card.className='card'+(selected===item.id?' selected':'');const button=document.createElement('button');button.className='choose';button.setAttribute('aria-pressed',String(selected===item.id));button.setAttribute('aria-label',t('Preview {name}',{name:item.name}));const canvas=document.createElement('canvas');canvas.width=200;canvas.height=100;canvas.dataset.item=item.id;const copy=document.createElement('span');copy.className='card-copy';const title=document.createElement('strong');title.textContent=item.name;const info=document.createElement('small');info.textContent=item.tags.join(' · ')||`${item.lut.size}³ · 3D CUBE`;copy.append(title,info);button.append(canvas,copy);button.onclick=()=>choose(item);const favorite=document.createElement('button');favorite.className='favorite';setControl(favorite,item.favorite?'Star':'StarOutline');favorite.setAttribute('aria-label',t('Favorite {name}',{name:item.name}));favorite.setAttribute('aria-pressed',String(item.favorite));favorite.onclick=()=>{item.favorite=!item.favorite;record(item);drawGrid();};if(selected===item.id){const badge=document.createElement('span');badge.className='selection-badge';message(badge,'Selected');button.append(badge);}card.append(button,favorite);grid.append(card);observer.observe(canvas);}panel.layout();}
+const root=document.querySelector('.library-scroll');
+function schedule(canvas,priority=false){
+ // Keep an existing render; promote pending cards as they enter view.
+ if(canvas.dataset.job){if(priority){const index=jobs.findIndex(job=>job.canvas===canvas);if(index>=0)jobs.unshift(...jobs.splice(index,1));}return;}
+ const item=items.find(x=>x.id===canvas.dataset.item);
+ const technical=items.find(x=>x.id===$('technical').value),creative=items.find(x=>x.id===$('creative').value);
+ const candidateStages=role==='technical'?[item.lut,creative?.lut]:[technical?.lut,item.lut];
+ enqueue(canvas,original?[]:candidateStages.filter(Boolean),`thumb:${sourceVersion}:${role}:${technical?.id||''}:${creative?.id||''}:${item.id}:${original}`,pixels,small.width,small.height,priority);
+}
+observer=new IntersectionObserver(entries=>{for(const entry of entries){
+ const canvas=entry.target;
+ if(entry.isIntersecting)schedule(canvas,true);
+ else if(!renderAll){const index=jobs.findIndex(job=>job.canvas===canvas);if(index>=0){jobs.splice(index,1);delete canvas.dataset.job;}}
+}},{root,rootMargin:'0px'});
+for(const item of visible){const card=document.createElement('article');card.className='card'+(selected===item.id?' selected':'');const button=document.createElement('button');button.className='choose';button.setAttribute('aria-pressed',String(selected===item.id));button.setAttribute('aria-label',t('Preview {name}',{name:item.name}));const canvas=document.createElement('canvas');canvas.width=200;canvas.height=100;canvas.dataset.item=item.id;const copy=document.createElement('span');copy.className='card-copy';const title=document.createElement('strong');title.textContent=item.name;const info=document.createElement('small');info.textContent=item.tags.join(' · ')||`${item.lut.size}³ · 3D CUBE`;copy.append(title,info);button.append(canvas,copy);button.onclick=()=>choose(item);const favorite=document.createElement('button');favorite.className='favorite';setControl(favorite,item.favorite?'Star':'StarOutline');favorite.setAttribute('aria-label',t('Favorite {name}',{name:item.name}));favorite.setAttribute('aria-pressed',String(item.favorite));favorite.onclick=()=>{item.favorite=!item.favorite;record(item);drawGrid();};if(selected===item.id){const badge=document.createElement('span');badge.className='selection-badge';message(badge,'Selected');button.append(badge);}card.append(button,favorite);grid.append(card);observer.observe(canvas);}panel.layout();
+if(renderAll){
+ const bounds=root.getBoundingClientRect(),canvases=Array.from(grid.querySelectorAll('canvas'));
+ const inView=canvas=>{const rect=canvas.getBoundingClientRect();return rect.bottom>bounds.top&&rect.top<bounds.bottom;};
+ // Enqueue the viewport first, so a large offscreen batch never delays initial previews.
+ const foreground=canvases.filter(inView),background=canvases.filter(canvas=>!inView(canvas));
+ for(const canvas of [...foreground,...background])schedule(canvas);
+}
+}
 for(const button of document.querySelectorAll('[data-filter]'))button.onclick=()=>{filter=button.dataset.filter;document.querySelectorAll('[data-filter]').forEach(x=>x.classList.toggle('active',x===button));drawGrid();};
 $('search').oninput=drawGrid;
 function syncRoleSelection(){

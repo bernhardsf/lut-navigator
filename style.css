@@ -116,3 +116,8 @@ h1{font-weight:600}.control-label{font-family:inherit;font-size:12px}
 
 .compact-panel .role-content{display:block;min-width:0;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
 .compact-panel .role-content .role-selection-name{display:inline;flex:none}
+
+/* Prototype-only render policy; native controls are unchanged until review. */
+.compact-panel .preview-sizing .render-policy{display:flex;align-items:center;margin:0 0 0 12px;cursor:pointer;white-space:normal}
+.compact-panel .preview-sizing .render-policy input{flex:none;min-width:14px;width:14px;height:14px;margin:0 6px 0 0;padding:0;accent-color:#6f9eff}
+.compact-panel .preview-sizing .render-policy span{white-space:normal}

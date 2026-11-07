@@ -19,6 +19,13 @@ export function setupPanelLayout({native=false}={}){
  const searchRow=document.querySelector('.panel-controls>.toolbar');searchRow.classList.add('prototype-search-row');
  searchRow.appendChild(document.querySelector('.filter-buttons'));
  const footer=document.querySelector('footer');
+ if(!native){
+  const policy=document.createElement('label');policy.className='render-policy';
+  const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.id='render-all';
+  policy.appendChild(checkbox);message(policy.appendChild(document.createElement('span')),'Render all previews');
+  attribute(policy,'title','Checked: render visible previews first, then offscreen previews. Unchecked: render only previews in view.');
+  document.querySelector('.preview-sizing').appendChild(policy);
+ }
  document.querySelector('.preview-sizing').prepend(document.querySelector('.size-buttons'));
  const advanced=document.querySelector('.advanced');
  document.querySelector('.pipeline').hidden=true;
