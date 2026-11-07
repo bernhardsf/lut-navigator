@@ -44,3 +44,7 @@ Adobe workflow reference: https://developer.adobe.com/premiere-pro/uxp/plugins/t
 ## Compact UI integration — 2026-11-06
 
 The approved compact prototype now feeds the native extension through shared composition and styles. Native selections are independent Technical/Creative preview slots; Lumetri instructions are explicitly requested in Details. A complete native smoke pass with imported LUTs remains before release, alongside existing color accuracy and project round-trip work.
+
+## Rendering policy integration — 2026-11-07
+
+The prototype's render-all option now ships in the native development build. Both modes prioritize visible cards. Native rendering uses cancellable cooperative batches and reserved image dimensions; scroll/resize wakes the queue, with a pending-work polling fallback. More advanced caching, virtualization and performance benchmarking remain in Milestone 3.

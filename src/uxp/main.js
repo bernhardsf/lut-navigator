@@ -1,4 +1,5 @@
 import './compat.js';
+import {createPreviewQueue} from './preview-queue.js';
 import {message,t} from '../i18n.js';
 import {setControl} from '../icons.js';
 import {createPremiereHost} from '../adapters/premiere.js';
@@ -11,6 +12,8 @@ const uxp=require('uxp'),ppro=require('premierepro');
 const host=createPremiereHost(ppro,uxp);
 const $=id=>document.getElementById(id);
 let started=false,timer,busy=false,follow=true,frame=null,key='',version=0,items=[],filter='all',selected=null,role='creative',slots={technical:null,creative:null},original=false,panel,layout,failures=0;
+let renderQueue=null,renderAll=false;
+try{renderAll=localStorage.getItem('lut-navigator:render-all')==='true';}catch{}
 let metadata={};try{metadata=JSON.parse(localStorage.getItem('navigator:uxp:metadata')||'{}');}catch{}
 if(!metadata||typeof metadata!=='object'||Array.isArray(metadata))metadata={};
 function status(source,params){message($('status'),source,params);}
@@ -21,6 +24,7 @@ function selectItem(item){slots[role]=item;item.usedAt=Date.now();persist(item);
 function guide(){if(!selected)return;layout.openDetails();$('lumetri-guide').hidden=false;$('lut-path').value=selected.path;message($('lumetri-target'),role==='technical'?'Basic Correction → Input LUT → Browse…':'Creative → Look → Browse…');status('Choose this file in native Lumetri Color. Add Lumetri Color if needed. Nothing has been applied automatically.');}
 async function importEntries(entries){let added=0,failed=0;for(const file of entries){try{if(items.some(item=>item.path===file.nativePath))continue;const text=await file.read();if(text.length>24*1024*1024)throw Error('Too large');const lut=parseCube(text),saved=metadata[file.nativePath]||{};items.push({name:file.name.replace(/\.cube$/i,''),path:file.nativePath,lut,favorite:saved.favorite===true,tags:Array.isArray(saved.tags)?saved.tags:[],usedAt:Number(saved.usedAt)||0});added++;}catch{failed++;failures++;}}status('Added {added} LUTs; {failed} invalid or unsupported files.',{added,failed});draw();}
 function draw(){
+ renderQueue?.stop();renderQueue=null;
  const generation=++version,grid=$('grid');grid.innerHTML='';layout.render(role,name=>slots[name]);
  const visible=filterLibrary(items,{query:$('search').value,filter});$('count').textContent=String(items.length);$('visible-count').textContent=String(visible.length);
  $('empty-state').hidden=!!frame&&visible.length>0;$('empty-folder').hidden=items.length>0;message($('empty'),!frame?'Open a sequence to preview the current frame.':items.length?'No matching LUTs.':'Choose a LUT folder to browse your looks.');
@@ -36,12 +40,15 @@ function draw(){
   if(selected===item){const badge=document.createElement('span');badge.className='selection-badge';message(badge,'Selected');choose.appendChild(badge);}
   card.appendChild(choose);card.appendChild(favorite);grid.appendChild(card);
   const stages=role==='technical'?[item.lut,slots.creative?.lut]:[slots.technical?.lut,item.lut];
-  pending.push(()=>{image.src=pngUrl({...source,pixels:renderPixels(source.pixels,original?[]:stages.filter(Boolean))});});
+  pending.push({card,render(){if(generation===version)image.src=pngUrl({...source,pixels:renderPixels(source.pixels,original?[]:stages.filter(Boolean))});}});
  }
  panel.layout();
- // Yield between cards. A new capture/filter cancels the remaining old batch.
- async function render(){for(const job of pending){if(generation!==version)return;try{job();}catch{status('Could not render a LUT preview.');}await new Promise(resolve=>setTimeout(resolve,0));}}
- void render();
+ const root=document.querySelector('.library-scroll');
+ renderQueue=createPreviewQueue({jobs:pending,renderAll:()=>renderAll,isVisible:job=>{
+  const bounds=root.getBoundingClientRect(),rect=job.card.getBoundingClientRect();
+  return rect.bottom>bounds.top&&rect.top<bounds.bottom&&rect.right>bounds.left&&rect.left<bounds.right;
+ },onError:()=>{failures++;status('Could not render a LUT preview.');}});
+
 }
 async function refresh(){
  if(busy||(!follow&&frame))return;busy=true;
@@ -56,8 +63,19 @@ async function refresh(){
   frame=decodeFrame(bytes);key=context.key;message($('source-label'),'Current sequence frame · includes existing effects');draw();
  }catch{failures++;status('Frame capture failed. Open a sequence and retry.');}finally{busy=false;}
 }
+function sizePreviews(){
+ if(frame)for(const card of document.querySelectorAll('.card')){
+  // Reserve full image height before PNG generation so offscreen cards stay offscreen.
+  const width=parseFloat(card.style.width)||card.clientWidth;
+  card.querySelector('.choose img').style.height=`${Math.max(1,Math.round((width-2)*frame.height/frame.width))}px`;
+ }
+ renderQueue?.wake();
+}
 function start(){
- if(started)return;started=true;document.body.classList.add('host-uxp');layout=setupPanelLayout({native:true});panel=bindPanelControls({redraw:draw});setControl($('diagnostics'),'Copy','Copy diagnostics');
+ if(started)return;started=true;document.body.classList.add('host-uxp');layout=setupPanelLayout({native:true});panel=bindPanelControls({redraw:draw,onLayout:sizePreviews});setControl($('diagnostics'),'Copy','Copy diagnostics');
+ $('render-all').checked=renderAll;
+ $('render-all').addEventListener('change',()=>{renderAll=$('render-all').checked;try{localStorage.setItem('lut-navigator:render-all',String(renderAll));}catch{status('Preferences could not be saved.');}renderQueue?.wake();});
+ document.querySelector('.library-scroll').addEventListener('scroll',()=>renderQueue?.wake());
  status('Preview only · confirm the LUT in Lumetri.');message($('connection-title'),'Connecting to Premiere Pro');message($('connection-detail'),'Checking the active sequence…');setControl($('lock'),'LockOpen','Following');$('lock').setAttribute('aria-pressed','false');
  $('github-project').addEventListener('click',async event=>{event.preventDefault();try{const error=await uxp.shell.openExternal($('github-project').getAttribute('href'),t('Open the GitHub project in your browser.'));if(error)status('Could not open the GitHub project.');}catch{status('Could not open the GitHub project.');}});
  const chooseFolder=async()=>importEntries(await host.chooseFolder());bind('folder',chooseFolder);bind('empty-folder',chooseFolder);bind('import',async()=>importEntries(await host.chooseFiles()));
@@ -75,4 +93,4 @@ function start(){
  // Native UXP capture uses PNG buffers, not browser Canvas/Worker APIs.
  draw();void refresh();timer=setInterval(()=>void refresh(),1200);
 }
-uxp.entrypoints.setup({panels:{navigator:{show(){start();},destroy(){clearInterval(timer);version++;started=false;}}},plugin:{create(){},destroy(){clearInterval(timer);version++;}}});
+uxp.entrypoints.setup({panels:{navigator:{show(){start();},destroy(){clearInterval(timer);renderQueue?.stop();version++;started=false;}}},plugin:{create(){},destroy(){clearInterval(timer);renderQueue?.stop();version++;}}});

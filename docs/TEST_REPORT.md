@@ -41,3 +41,9 @@ Installed using Adobe's installer without restarting Premiere Beta. In the dispo
 ## Prototype render policy — 2026-11-07
 
 11 core/adapter/localization tests and 10 browser/simulated-host tests pass. A 30-card browser regression checks that offscreen cards stay unrendered in visible-only mode, all filtered cards render without scrolling in render-all mode, switching back stops queued offscreen work for a changed stage, scrolling triggers deferred renders, and the preference survives reload and localization. Footer checkbox visually verified in the browser. Installed Premiere extension unchanged.
+
+## Native rendering policy — 2026-11-07
+
+13 core/adapter/localization/queue tests and 11 browser/simulated-host tests pass (24 total); syntax and packaging checks pass. The 40-card simulated-native regression checks deferred offscreen previews, render-all completion, viewport scroll activation, stage invalidation and preference persistence. Queue tests cover visible-first priority, pause/resume and stale-batch cancellation.
+
+Installed through Adobe's installer without restarting Premiere Beta. Verified the native Spectrum checkbox changes checked state, the divider renders, and the existing 290-LUT collection imports with zero rejected files. Visible previews were observed rendering on the locked reference in the disposable Navigator-Smoke project. This is a functional smoke check, not a timing benchmark or color-accuracy validation; completion timing for all 290 previews was not measured.

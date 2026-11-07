@@ -1,7 +1,7 @@
 import {initLanguage,message} from './i18n.js';
 import {decorateControls,setControl} from './icons.js';
 // Shared panel behavior. Explicit widths and margins work in docked UXP panels.
-export function bindPanelControls({redraw=()=>{}}={}) {
+export function bindPanelControls({redraw=()=>{},onLayout=()=>{}}={}) {
  const $=id=>document.getElementById(id);
  decorateControls();
  initLanguage(()=>{layout();redraw();});
@@ -12,6 +12,7 @@ export function bindPanelControls({redraw=()=>{}}={}) {
   const columns=fit?1:Math.max(1,Math.floor((width+8)/(size+8)));
   const cardWidth=Math.max(100,Math.floor((width-8*columns)/columns));
   for(const card of document.querySelectorAll('.card')) card.style.width=`${cardWidth}px`;
+  onLayout();
  }
  $('preview-size').oninput=()=>{size=Number($('preview-size').value);fit=false;$('size-value').textContent=`${size} px`;layout();};
  for(const button of document.querySelectorAll('[data-size]'))button.onclick=()=>{fit=button.dataset.size==='fit';if(!fit){size=Number(button.dataset.size);$('preview-size').value=String(size);}message($('size-value'),fit?'Fit':`${size} px`);layout();};
