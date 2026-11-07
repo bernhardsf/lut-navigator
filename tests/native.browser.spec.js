@@ -20,21 +20,21 @@ async function openNative(page,count=1){
 }
 test('UXP bundle captures a host frame, imports a LUT and guides native Browse',async({page})=>{
  const errors=await openNative(page);await expect(page.locator('#connection-title')).toHaveText('Connected to Premiere Pro');await expect(page.locator('#source-label')).toContainText('Current sequence frame');
- await expect(page.locator('#empty-folder')).toBeVisible();await page.locator('#empty-folder').click();await expect(page.locator('#empty-state')).toBeHidden();await page.locator('#import').click();await expect(page.locator('.card')).toHaveCount(1);await expect(page.locator('.choose img')).toHaveAttribute('src',/^data:image\/png;base64,/);
- await page.locator('.choose').click();await expect(page.locator('#creative-selection')).toHaveText('My look');await expect(page.locator('#lumetri-guide')).toBeHidden();await page.locator('#details-toggle').click();await page.locator('#prepare').click();await expect(page.locator('#lumetri-target')).toContainText('Creative');await expect(page.locator('#lut-path')).toHaveValue('/test/My look.cube');await expect(page.getByRole('status')).toContainText('Nothing has been applied automatically');
- await page.locator('[data-lut-role=technical]').click();await page.locator('.choose').click();await page.locator('#prepare').click();await expect(page.locator('#lumetri-target')).toContainText('Basic Correction');await page.locator('#lock').click();await expect(page.locator('#lock')).toHaveText('Reference locked');await page.locator('#language').evaluate(el=>{el.selectedIndex=1;el.dispatchEvent(new Event('change'));});await expect(page.locator('#folder')).toHaveText('フォルダーを追加');await expect(page.locator('#lut-path')).toHaveValue('/test/My look.cube');await expect(page.locator('#lumetri-target')).toContainText('基本補正');await page.locator('#github-project').click();expect(await page.evaluate(()=>window.openedProjectUrl)).toBe('https://github.com/bernhardsf/lut-navigator');for(const [index,code,folder,diagnostics,target] of [[2,'es','Añadir carpeta','Copiar diagnóstico','Corrección básica'],[3,'de','Ordner hinzufügen','Diagnose kopieren','Einfache Korrektur']]){
+ await expect(page.locator('#empty-folder')).toBeVisible();await page.locator('#empty-folder').click();await expect(page.locator('#empty-state')).toBeHidden();await page.locator('#import').click();await expect(page.locator('.card')).toHaveCount(2);await expect(page.locator('.choose img').last()).toHaveAttribute('src',/^data:image\/png;base64,/);
+ await page.locator('.card:not([data-lut-id=""]) .choose').click();await expect(page.locator('#creative-selection')).toHaveText('My look');await expect(page.locator('#lumetri-guide')).toBeHidden();await page.locator('#details-toggle').click();await page.locator('#prepare').click();await expect(page.locator('#lumetri-target')).toContainText('Creative');await expect(page.locator('#lut-path')).toHaveValue('/test/My look.cube');await expect(page.getByRole('status')).toContainText('Nothing has been applied automatically');
+ await page.locator('[data-lut-role=technical]').click();await page.locator('.card:not([data-lut-id=""]) .choose').click();await page.locator('#prepare').click();await expect(page.locator('#lumetri-target')).toContainText('Basic Correction');await page.locator('#lock').click();await expect(page.locator('#lock')).toHaveText('Reference locked');await page.locator('#language').evaluate(el=>{el.selectedIndex=1;el.dispatchEvent(new Event('change'));});await expect(page.locator('#folder')).toHaveText('フォルダーを追加');await expect(page.locator('#lut-path')).toHaveValue('/test/My look.cube');await expect(page.locator('#lumetri-target')).toContainText('基本補正');await page.locator('#github-project').click();expect(await page.evaluate(()=>window.openedProjectUrl)).toBe('https://github.com/bernhardsf/lut-navigator');for(const [index,code,folder,diagnostics,target] of [[2,'es','Añadir carpeta','Copiar diagnóstico','Corrección básica'],[3,'de','Ordner hinzufügen','Diagnose kopieren','Einfache Korrektur']]){
   await page.locator('#language').evaluate((el,index)=>{el.selectedIndex=index;el.dispatchEvent(new Event('change'));},index);
   await expect(page.locator('#folder')).toHaveText(folder);await expect(page.locator('.header-links #diagnostics')).toHaveText(diagnostics);
   await expect(page.locator('#lumetri-target')).toContainText(target);if(code==='de'){await expect(page.locator('.input-lut')).toHaveCount(0);await expect(page.locator('#lumetri-target')).toContainText('Input LUT');}await expect(page.locator('#lut-path')).toHaveValue('/test/My look.cube');
   await page.reload();await expect(page.locator('html')).toHaveAttribute('lang',code);await expect(page.locator('#folder')).toHaveText(folder);
   await expect(page.locator('#language')).toHaveJSProperty('selectedIndex',index);
-  await page.locator('#import').click();await expect(page.getByRole('status')).toContainText('1');await expect(page.getByRole('status')).not.toContainText('{added}');await page.locator('#details-toggle').click();await page.locator('[data-lut-role=technical]').click();await page.locator('.choose').click();await page.locator('#prepare').click();
+  await page.locator('#import').click();await expect(page.getByRole('status')).toContainText('1');await expect(page.getByRole('status')).not.toContainText('{added}');await page.locator('#details-toggle').click();await page.locator('[data-lut-role=technical]').click();await page.locator('.card:not([data-lut-id=""]) .choose').click();await page.locator('#prepare').click();
  }
  await expect(page.locator('#technical-selection')).toHaveText('My look');
- await page.locator('[data-lut-role=creative]').click();await page.locator('.choose').click();
+ await page.locator('[data-lut-role=creative]').click();await page.locator('.card:not([data-lut-id=""]) .choose').click();
  await expect(page.locator('#creative-selection')).toHaveText('My look');
  await page.locator('#clear-role').click();await expect(page.locator('#technical-selection')).toHaveText('My look');
- await expect(page.locator('.card.selected')).toHaveCount(0);
+ await expect(page.locator('.card.selected')).toHaveAttribute('data-lut-id','');
  await page.locator('[data-lut-role=technical]').click();await expect(page.locator('.card.selected')).toHaveCount(1);
  await expect(page.locator('#lumetri-guide')).toBeHidden();
  expect(errors).toEqual([]);
@@ -45,18 +45,35 @@ const readFileSyncHTML=await readFile('dist/index.html','utf8');
 test('native render policy prioritizes view, renders all and remembers choice',async({page})=>{
  await page.setViewportSize({width:700,height:500});const errors=await openNative(page,40);
  await expect(page.locator('#source-label')).toContainText('Current sequence frame');
- await page.locator('#import').click();await expect(page.locator('.card')).toHaveCount(40);
+ await page.locator('#import').click();await expect(page.locator('.card')).toHaveCount(41);
  const images=page.locator('.choose img'),policy=page.locator('#render-all');
  await expect(images.first()).toHaveAttribute('src',/^data:image/);
  await expect(images.last()).not.toHaveAttribute('src',/^data:image/);
  expect((await images.last().boundingBox()).height).toBeGreaterThan(100);
  // Browser simulation of Spectrum's native checked/change contract.
  const setPolicy=value=>policy.evaluate((el,value)=>{el.checked=value;el.dispatchEvent(new Event('change'));},value);
- await setPolicy(true);await expect.poll(()=>page.locator('.choose img[src]').count()).toBe(40);
+ await setPolicy(true);await expect.poll(()=>page.locator('.choose img[src]').count()).toBe(41);
  await setPolicy(false);await page.locator('[data-lut-role=technical]').click();
  await expect(images.first()).toHaveAttribute('src',/^data:image/);
  await expect(images.last()).not.toHaveAttribute('src',/^data:image/);
  await images.last().scrollIntoViewIfNeeded();await expect(images.last()).toHaveAttribute('src',/^data:image/);
  await setPolicy(true);await page.reload();await expect(policy).toHaveJSProperty('checked',true);
+ expect(errors).toEqual([]);
+});
+
+test('native selection keeps rendered and queued thumbnails, original clears only the active stage',async({page})=>{
+ await page.setViewportSize({width:700,height:500});const errors=await openNative(page,40);
+ await page.locator('#import').click();await expect(page.locator('.card')).toHaveCount(41);
+ await expect(page.locator('.choose img').nth(1)).toHaveAttribute('src',/^data:image/);
+ await page.evaluate(()=>{window.previewNodes=[...document.querySelectorAll('.choose img')];window.previewSources=window.previewNodes.map(img=>img.getAttribute('src'));window.changedSources=[];new MutationObserver(records=>window.changedSources.push(...records.filter(r=>r.attributeName==='src'&&window.previewSources[window.previewNodes.indexOf(r.target)]!==null))).observe(document.getElementById('grid'),{subtree:true,attributes:true});});
+ const firstLook=page.locator('.card').nth(1).locator('.choose');
+ await firstLook.click();await firstLook.click();await page.locator('.card').first().locator('.choose').click();
+ expect(await page.evaluate(()=>window.previewNodes.every((node,i)=>node===document.querySelectorAll('.choose img')[i]))).toBe(true);
+ expect(await page.evaluate(()=>window.changedSources.length)).toBe(0);
+ await expect(page.locator('.choose img').last()).not.toHaveAttribute('src',/^data:image/);
+ await expect(page.locator('#creative-selection')).toHaveText('None');
+ await page.locator('[data-lut-role=technical]').click();await firstLook.click();await expect(page.locator('#technical-selection')).toHaveText('Look 0');
+ await page.locator('[data-lut-role=creative]').click();await firstLook.click();await page.locator('.card').first().locator('.choose').click();
+ await expect(page.locator('#technical-selection')).toHaveText('Look 0');await expect(page.locator('#creative-selection')).toHaveText('None');
  expect(errors).toEqual([]);
 });

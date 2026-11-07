@@ -1,4 +1,5 @@
 import './compat.js';
+import {markSelection} from '../selection.js';
 import {createPreviewQueue} from './preview-queue.js';
 import {message,t} from '../i18n.js';
 import {setControl} from '../icons.js';
@@ -20,7 +21,8 @@ function status(source,params){message($('status'),source,params);}
 function persist(item){metadata[item.path]={favorite:item.favorite,tags:item.tags,usedAt:item.usedAt};try{localStorage.setItem('navigator:uxp:metadata',JSON.stringify(metadata));}catch{status('Preferences could not be saved.');}}
 function bind(id,fn){$(id).addEventListener('click',()=>Promise.resolve().then(fn).catch(()=>{failures++;status('Operation failed. Retry or copy diagnostics.');}));}
 function syncSelection(){selected=slots[role];$('selection').hidden=!selected;if(selected){$('selection-name').textContent=selected.name;$('tags').value=selected.tags.join(', ');}$('lumetri-guide').hidden=true;}
-function selectItem(item){slots[role]=item;item.usedAt=Date.now();persist(item);syncSelection();status('Preview only · This LUT has not been applied in Premiere.');draw();}
+function paintSelection(){layout.render(role,name=>slots[name]);markSelection($('grid'),selected?.path||'');}
+function selectItem(item){slots[role]=item;if(item){item.usedAt=Date.now();persist(item);}syncSelection();paintSelection();status(item?'Preview only · This LUT has not been applied in Premiere.':'Preview selection cleared. The project is unchanged.');}
 function guide(){if(!selected)return;layout.openDetails();$('lumetri-guide').hidden=false;$('lut-path').value=selected.path;message($('lumetri-target'),role==='technical'?'Basic Correction → Input LUT → Browse…':'Creative → Look → Browse…');status('Choose this file in native Lumetri Color. Add Lumetri Color if needed. Nothing has been applied automatically.');}
 async function importEntries(entries){let added=0,failed=0;for(const file of entries){try{if(items.some(item=>item.path===file.nativePath))continue;const text=await file.read();if(text.length>24*1024*1024)throw Error('Too large');const lut=parseCube(text),saved=metadata[file.nativePath]||{};items.push({name:file.name.replace(/\.cube$/i,''),path:file.nativePath,lut,favorite:saved.favorite===true,tags:Array.isArray(saved.tags)?saved.tags:[],usedAt:Number(saved.usedAt)||0});added++;}catch{failed++;failures++;}}status('Added {added} LUTs; {failed} invalid or unsupported files.',{added,failed});draw();}
 function draw(){
@@ -31,18 +33,19 @@ function draw(){
  if(!frame)return;
  const source=frame;
  const pending=[];
- for(const item of visible){
-  const card=document.createElement('div');card.className='card'+(selected===item?' selected':'');
+ for(const item of [{path:'',name:t('No LUT / Original'),lut:null},...visible]){
+  const card=document.createElement('div');card.className='card';card.dataset.lutId=item.path;
   const choose=document.createElement('div');choose.className='choose';choose.setAttribute('tabindex','0');choose.setAttribute('role','button');choose.setAttribute('aria-label',t('Preview {name}',{name:item.name}));
   const image=document.createElement('img');image.alt=item.name;
-  const copy=document.createElement('div');copy.className='card-copy';const name=document.createElement('strong');name.textContent=item.name;copy.appendChild(name);choose.appendChild(image);choose.appendChild(copy);choose.setAttribute('aria-pressed',String(selected===item));choose.addEventListener('click',()=>selectItem(item));choose.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();selectItem(item);}});
+  const copy=document.createElement('div');copy.className='card-copy';const name=document.createElement('strong');name.textContent=item.name;copy.appendChild(name);choose.appendChild(image);choose.appendChild(copy);choose.setAttribute('aria-pressed',String(selected===item));choose.addEventListener('click',()=>selectItem(item.lut?item:null));choose.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();selectItem(item.lut?item:null);}});
   const favorite=document.createElement('sp-action-button');favorite.className='favorite';setControl(favorite,item.favorite?'Star':'StarOutline');favorite.setAttribute('aria-pressed',String(item.favorite));favorite.setAttribute('aria-label',t('Favorite {name}',{name:item.name}));favorite.addEventListener('click',()=>{item.favorite=!item.favorite;persist(item);draw();});
   if(selected===item){const badge=document.createElement('span');badge.className='selection-badge';message(badge,'Selected');choose.appendChild(badge);}
-  card.appendChild(choose);card.appendChild(favorite);grid.appendChild(card);
+  if(!item.lut)choose.title=t('Clear this stage; keep the other stage.');
+  card.appendChild(choose);if(item.lut)card.appendChild(favorite);grid.appendChild(card);
   const stages=role==='technical'?[item.lut,slots.creative?.lut]:[slots.technical?.lut,item.lut];
   pending.push({card,render(){if(generation===version)image.src=pngUrl({...source,pixels:renderPixels(source.pixels,original?[]:stages.filter(Boolean))});}});
  }
- panel.layout();
+ paintSelection();panel.layout();
  const root=document.querySelector('.library-scroll');
  renderQueue=createPreviewQueue({jobs:pending,renderAll:()=>renderAll,isVisible:job=>{
   const bounds=root.getBoundingClientRect(),rect=job.card.getBoundingClientRect();
@@ -81,7 +84,7 @@ function start(){
  const chooseFolder=async()=>importEntries(await host.chooseFolder());bind('folder',chooseFolder);bind('empty-folder',chooseFolder);bind('import',async()=>importEntries(await host.chooseFiles()));
  bind('lock',()=>{follow=!follow;setControl($('lock'),follow?'LockOpen':'LockClosed',follow?'Following':'Reference locked');$('lock').setAttribute('aria-pressed',String(!follow));if(follow){key='';void refresh();}});
  bind('copy-path',async()=>{await navigator.clipboard.setContent({'text/plain':$('lut-path').value});status('LUT path copied. Confirm the file in Lumetri’s Browse dialog.');});
- bind('clear-role',()=>{slots[role]=null;syncSelection();draw();status('Preview selection cleared. The project is unchanged.');});
+ bind('clear-role',()=>selectItem(null));
  for(const button of document.querySelectorAll('[data-lut-role]'))button.addEventListener('click',()=>{role=button.dataset.lutRole;syncSelection();draw();});
  bind('prepare',guide);
  $('search').addEventListener('input',draw);$('tags').addEventListener('change',()=>{if(selected){selected.tags=$('tags').value.split(',').map(x=>x.trim()).filter(Boolean);persist(selected);}});

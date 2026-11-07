@@ -225,6 +225,8 @@ export const catalogs={ja,es:{
 
 // Compact prototype controls, pending native-layout review.
 const prototypeCopy={
+ 'No LUT / Original':['LUT なし / 元の画像','Sin LUT / Original','Keine LUT / Original'],
+ 'Clear this stage; keep the other stage.':['この段階の LUT を解除します。もう一方の段階は保持されます。','Borra esta etapa; conserva la otra.','Diese Stufe zurücksetzen; die andere Stufe bleibt erhalten.'],
  'Render all previews':['すべてのプレビューを描画','Renderizar todas las vistas previas','Alle Vorschauen rendern'],
  'Checked: render visible previews first, then offscreen previews. Unchecked: render only previews in view.':['オン：表示中のプレビューを先に描画し、次に画面外を描画します。オフ：表示範囲内のみ描画します。','Activado: renderiza primero las vistas visibles y después las que están fuera de pantalla. Desactivado: solo las visibles.','Aktiviert: zuerst sichtbare Vorschauen rendern, danach die außerhalb des sichtbaren Bereichs. Deaktiviert: nur sichtbare Vorschauen rendern.'],
  'Project on GitHub ↗':['GitHub のプロジェクト ↗','Proyecto en GitHub ↗','Projekt auf GitHub ↗'],

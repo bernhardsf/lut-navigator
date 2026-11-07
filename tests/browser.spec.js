@@ -2,26 +2,26 @@ import {test,expect} from '@playwright/test';
 import {makeCube} from '../src/core/cube.js';
 test('browse, transform, hold original, favorites, tags and honest host status',async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto('/');await expect(page.locator('.card')).toHaveCount(6);
+ await page.goto('/');await expect(page.locator('.card')).toHaveCount(7);
  await page.waitForFunction(()=>document.getElementById('reference').getContext('2d').getImageData(460,78,1,1).data[3]===255);
  const pixel=()=>page.locator('#reference').evaluate(c=>Array.from(c.getContext('2d').getImageData(460,78,1,1).data));
  const original=await pixel();await page.getByRole('button',{name:'Preview Cool air',exact:true}).click();
  await expect.poll(pixel).not.toEqual(original);
  await page.getByRole('button',{name:'Hold for original'}).focus();await page.keyboard.down('Space');await expect.poll(pixel).toEqual(original);await page.keyboard.up('Space');await expect.poll(pixel).not.toEqual(original);
- await page.getByRole('button',{name:'Favorite Cool air',exact:true}).click();await page.getByRole('button',{name:'Favorites',exact:true}).click();await expect(page.locator('.card')).toHaveCount(1);
- await page.locator('.advanced summary').click();await page.locator('#tags').fill('winter, blue');await page.locator('#tags').press('Tab');await page.locator('#search').fill('winter');await expect(page.locator('.card')).toHaveCount(1);await page.locator('#search').fill('unknown');await expect(page.locator('#empty')).toBeVisible();
+ await page.getByRole('button',{name:'Favorite Cool air',exact:true}).click();await page.getByRole('button',{name:'Favorites',exact:true}).click();await expect(page.locator('.card')).toHaveCount(2);
+ await page.locator('.advanced summary').click();await page.locator('#tags').fill('winter, blue');await page.locator('#tags').press('Tab');await page.locator('#search').fill('winter');await expect(page.locator('.card')).toHaveCount(2);await page.locator('#search').fill('unknown');await expect(page.locator('#empty')).toBeVisible();
  await page.getByRole('button',{name:'Show Lumetri instructions'}).click();await expect(page.getByRole('status')).toContainText('Nothing has been applied');
- await page.reload();await page.getByRole('button',{name:'Favorites',exact:true}).click();await expect(page.locator('.card')).toHaveCount(1);expect(errors).toEqual([]);
+ await page.reload();await page.getByRole('button',{name:'Favorites',exact:true}).click();await expect(page.locator('.card')).toHaveCount(2);expect(errors).toEqual([]);
 });
 test('file import deduplicates, rejects invalid data, and treats names as text',async({page})=>{
- await page.goto('/');await expect(page.locator('.card')).toHaveCount(6);
+ await page.goto('/');await expect(page.locator('.card')).toHaveCount(7);
  const cube=Buffer.from(makeCube('test',x=>x.map(v=>v*.7),2));
  await page.locator('#lut-files').setInputFiles([{name:'<img onerror=alert(1)>.cube',mimeType:'text/plain',buffer:cube},{name:'duplicate.cube',mimeType:'text/plain',buffer:cube},{name:'bad.cube',mimeType:'text/plain',buffer:Buffer.from('LUT_1D_SIZE 2')}]);
- await expect(page.locator('.card')).toHaveCount(7);await expect(page.getByRole('status')).toContainText('1 duplicates skipped · 1 unsupported');await expect(page.locator('#grid img:not(.spectrum-icon)')).toHaveCount(0);
+ await expect(page.locator('.card')).toHaveCount(8);await expect(page.getByRole('status')).toContainText('1 duplicates skipped · 1 unsupported');await expect(page.locator('#grid img:not(.spectrum-icon)')).toHaveCount(0);
 });
-test('narrow layout does not overflow and reference lock toggles',async({page})=>{await page.setViewportSize({width:390,height:844});await page.goto('/');await expect(page.locator('.card')).toHaveCount(6);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.locator('#lock').click();await expect(page.locator('#lock')).toHaveAttribute('aria-pressed','false');});
+test('narrow layout does not overflow and reference lock toggles',async({page})=>{await page.setViewportSize({width:390,height:844});await page.goto('/');await expect(page.locator('.card')).toHaveCount(7);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.locator('#lock').click();await expect(page.locator('#lock')).toHaveAttribute('aria-pressed','false');});
 test('panel layout: sizes, fit, labels, dismissible tips and no standalone sidebar',async({page})=>{
- await page.setViewportSize({width:700,height:800});await page.goto('/');await expect(page.locator('.card')).toHaveCount(6);
+ await page.setViewportSize({width:700,height:800});await page.goto('/');await expect(page.locator('.card')).toHaveCount(7);
  await expect(page.locator('aside')).toHaveCount(0);await expect(page.locator('#reference')).toBeHidden();
  await page.getByRole('button',{name:'Small previews'}).click();const small=await page.locator('.card').first().evaluate(el=>el.getBoundingClientRect().width);
  await page.getByRole('button',{name:'Fit to window'}).click();const fit=await page.locator('.card').first().evaluate(el=>el.getBoundingClientRect().width);expect(fit).toBeGreaterThan(small*2);
@@ -29,7 +29,7 @@ test('panel layout: sizes, fit, labels, dismissible tips and no standalone sideb
  await expect(page.locator('#tips')).toBeHidden();await page.getByRole('button',{name:'Show tips'}).click();await expect(page.locator('#tips')).toBeVisible();await page.getByRole('button',{name:'Dismiss tips'}).click();await expect(page.locator('#tips')).toBeHidden();
 });
 test('language switch persists, translates state changes and preserves LUT names/icons',async({page})=>{
- await page.setViewportSize({width:390,height:760});await page.goto('/');await expect(page.locator('.card')).toHaveCount(6);
+ await page.setViewportSize({width:390,height:760});await page.goto('/');await expect(page.locator('.card')).toHaveCount(7);
  await page.locator('#language').selectOption('ja');await expect(page.locator('html')).toHaveAttribute('lang','ja');
  await expect(page.locator('#folder')).toHaveText('フォルダーを追加');await expect(page.locator('#search')).toHaveAttribute('placeholder','LUT 名やタグを検索');
  await page.locator('#lock').click();await expect(page.locator('#lock')).toHaveText('参照フレームの固定を解除');await expect(page.locator('#lock img')).toHaveAttribute('data-icon','LockOpen');
@@ -42,7 +42,7 @@ for(const [code,folder,diagnostics,locked,placeholder] of [
  ['es','Añadir carpeta','Copiar diagnóstico','Referencia desbloqueada','Buscar LUTs o etiquetas'],
  ['de','Ordner hinzufügen','Diagnose kopieren','Referenz freigegeben','LUTs oder Tags suchen']
 ])test(`${code}: translated header, state changes, remembered language and narrow layout`,async({page})=>{
- await page.setViewportSize({width:390,height:844});await page.goto('/');await expect(page.locator('.card')).toHaveCount(6);
+ await page.setViewportSize({width:390,height:844});await page.goto('/');await expect(page.locator('.card')).toHaveCount(7);
  await page.locator('#language').selectOption(code);
  if(code==='de'){await expect(page.locator('.input-lut')).toHaveCount(0);await expect(page.locator('[data-lut-role=technical]')).toContainText('Technical');await expect(page.locator('[data-lut-role=creative]')).toContainText('Creative');}
  await expect(page.locator('#folder')).toHaveText(folder);
@@ -57,12 +57,12 @@ for(const [code,folder,diagnostics,locked,placeholder] of [
 });
 
 test('compact prototype: filters beside search, role-specific selection and clearing',async({page})=>{
- await page.setViewportSize({width:1000,height:700});await page.goto('/');await expect(page.locator('.card')).toHaveCount(6);
+ await page.setViewportSize({width:1000,height:700});await page.goto('/');await expect(page.locator('.card')).toHaveCount(7);
  await expect(page.locator('.input-lut')).toHaveCount(0);await expect(page.locator('.pipeline')).toBeHidden();
  const search=await page.locator('.search-box').boundingBox(),filters=await page.locator('.filter-buttons').boundingBox(),grid=await page.locator('#grid').boundingBox();
  expect(filters.x).toBeGreaterThan(search.x+search.width);expect(Math.abs(filters.y-search.y)).toBeLessThan(5);expect(grid.y).toBeLessThan(180);
  await page.getByRole('button',{name:'Preview Cool air',exact:true}).click();await expect(page.locator('#creative-selection')).toHaveText('Cool air');
- await page.getByRole('button',{name:'Technical',exact:true}).click();await expect(page.locator('.card.selected')).toHaveCount(0);
+ await page.getByRole('button',{name:'Technical',exact:true}).click();await expect(page.locator('.card.selected')).toContainText('No LUT / Original');
  await page.getByRole('button',{name:'Preview Neutral',exact:true}).click();await expect(page.locator('#technical-selection')).toHaveText('Neutral');
  await expect(page.locator('.card.selected')).toContainText('Neutral');
  await page.getByRole('button',{name:'Creative',exact:true}).click();await expect(page.locator('.card.selected')).toContainText('Cool air');
@@ -73,23 +73,23 @@ test('compact prototype: filters beside search, role-specific selection and clea
  await page.getByRole('button',{name:'Technical',exact:true}).click();await expect.poll(selectedPreview).toBe(composed);
  await page.getByRole('button',{name:'Creative',exact:true}).click();await expect.poll(selectedPreview).toBe(composed);
 
- await page.locator('#clear-role').click();await expect(page.locator('.card.selected')).toHaveCount(0);await expect(page.locator('#creative-selection')).toHaveText('None');await expect(page.locator('#technical-selection')).toHaveText('Neutral');
+ await page.locator('#clear-role').click();await expect(page.locator('.card.selected')).toContainText('No LUT / Original');await expect(page.locator('#creative-selection')).toHaveText('None');await expect(page.locator('#technical-selection')).toHaveText('Neutral');
  await page.getByRole('button',{name:'Technical',exact:true}).click();await expect(page.locator('.card.selected')).toContainText('Neutral');
  await page.locator('.advanced summary').click();await page.locator('#prepare').click();await expect(page.locator('#lumetri-target')).toContainText('Basic Correction');
 });
 
 test('prototype render policy covers offscreen cards, cancels background work and persists',async({page})=>{
- await page.setViewportSize({width:700,height:500});await page.goto('/');await expect(page.locator('.card')).toHaveCount(6);
+ await page.setViewportSize({width:700,height:500});await page.goto('/');await expect(page.locator('.card')).toHaveCount(7);
  const policy=page.getByRole('checkbox',{name:'Render all previews'});
  await expect(policy).not.toBeChecked();
  await page.locator('#lut-files').setInputFiles(Array.from({length:24},(_,i)=>({name:`Batch ${i}.cube`,mimeType:'text/plain',buffer:Buffer.from(makeCube(`batch-${i}`,rgb=>rgb.map(v=>v*(.5+i/100)),2))})));
- await expect(page.locator('.card')).toHaveCount(30);
+ await expect(page.locator('.card')).toHaveCount(31);
  const last=page.locator('.card canvas').last();
  const alpha=()=>last.evaluate(canvas=>canvas.getContext('2d').getImageData(0,0,1,1).data[3]);
  await expect.poll(()=>page.locator('.card canvas').first().evaluate(c=>c.getContext('2d').getImageData(0,0,1,1).data[3])).toBe(255);
  expect(await alpha()).toBe(0);await expect(last).not.toHaveAttribute('data-job',/./);
  await policy.check();
- await expect.poll(()=>page.locator('.card canvas').evaluateAll(canvases=>canvases.filter(c=>c.getContext('2d').getImageData(0,0,1,1).data[3]===255).length)).toBe(30);
+ await expect.poll(()=>page.locator('.card canvas').evaluateAll(canvases=>canvases.filter(c=>c.getContext('2d').getImageData(0,0,1,1).data[3]===255).length)).toBe(31);
  // Switching back must not continue an offscreen batch for a changed stage.
  await page.getByRole('button',{name:'Technical',exact:true}).click();await policy.uncheck();
  await expect.poll(()=>page.locator('.card canvas').first().evaluate(c=>c.getContext('2d').getImageData(0,0,1,1).data[3])).toBe(255);
@@ -97,4 +97,25 @@ test('prototype render policy covers offscreen cards, cancels background work an
  await last.scrollIntoViewIfNeeded();await expect.poll(alpha).toBe(255);
  await policy.check();await page.reload();await expect(policy).toBeChecked();
  await page.locator('#language').selectOption('de');await expect(page.getByRole('checkbox',{name:'Alle Vorschauen rendern'})).toBeChecked();
+});
+
+test('selecting and clearing a LUT preserves thumbnails, pixels and scroll position',async({page})=>{
+ await page.goto('/');await page.locator('#render-all').check();
+ await expect.poll(()=>page.locator('#grid canvas').evaluateAll(cs=>cs.every(c=>c.getContext('2d').getImageData(0,0,1,1).data[3]===255))).toBe(true);
+ await expect(page.locator('.card').first()).toContainText('No LUT / Original');
+ await expect(page.locator('.card').first().locator('.favorite')).toHaveCount(0);
+ await page.evaluate(()=>{window.previewNodes=[...document.querySelectorAll('#grid canvas')];window.previewPixels=window.previewNodes.map(c=>c.toDataURL());window.previewJobs=window.previewNodes.map(c=>c.dataset.job);});
+ for(const name of ['Cool air','Amber afternoon','No LUT / Original']){
+  await page.getByRole('button',{name:`Preview ${name}`,exact:true}).click();
+  expect(await page.evaluate(()=>window.previewNodes.every((node,i)=>node===document.querySelectorAll('#grid canvas')[i]&&node.toDataURL()===window.previewPixels[i]&&node.dataset.job===window.previewJobs[i]))).toBe(true);
+  await expect(page.locator('.card.selected')).toHaveCount(1);
+ }
+ await expect(page.locator('#creative-selection')).toHaveText('None');
+ await page.locator('.card').last().locator('.choose').click();const scroll=await page.locator('.library-scroll').evaluate(el=>el.scrollTop);
+ await page.locator('#clear-role').click();expect(await page.locator('.library-scroll').evaluate(el=>el.scrollTop)).toBe(scroll);
+ await page.getByRole('button',{name:'Technical',exact:true}).click();await page.getByRole('button',{name:'Preview Cool air',exact:true}).click();
+ await page.getByRole('button',{name:'Creative',exact:true}).click();await page.getByRole('button',{name:'Preview Amber afternoon',exact:true}).click();
+ await page.getByRole('button',{name:'Preview No LUT / Original',exact:true}).click();
+ await expect(page.locator('#technical-selection')).toHaveText('Cool air');await expect(page.locator('#creative-selection')).toHaveText('None');
+ await page.locator('[data-filter=favorites]').click();await expect(page.locator('.card').first()).toContainText('No LUT / Original');
 });

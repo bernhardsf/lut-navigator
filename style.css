@@ -65,7 +65,7 @@ h1{font-weight:600}.control-label{font-family:inherit;font-size:12px}
 .compact-panel #labels,.compact-panel #original,.compact-panel #clear-role{border-radius:4px;margin:0;min-height:28px;padding:4px 8px}
 .compact-panel #labels{margin-left:auto}.compact-panel #clear-role:disabled{opacity:.4;cursor:default}
 .compact-panel .library-scroll{min-height:80px}
-.compact-panel .card{border-radius:5px}.compact-panel .card.selected{border:2px solid #6f9eff}
+.compact-panel .card{border-radius:5px}.compact-panel .card.selected{border:1px solid #6f9eff}
 .compact-panel .choose{position:relative}
 .compact-panel .card-copy{position:absolute;bottom:0;left:0;right:0;padding:6px 8px;background:rgba(9,11,15,.6);color:#f3f5f8;pointer-events:none;text-shadow:0 1px 2px #0008}
 .compact-panel .selection-badge{position:absolute;top:6px;left:6px;border-radius:3px;padding:3px 6px;background:#203753;color:#edf1f7}
