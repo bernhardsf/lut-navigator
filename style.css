@@ -84,9 +84,6 @@ h1{font-weight:600}.control-label{font-family:inherit;font-size:12px}
 }
 @media(max-width:480px){
  .compact-panel .panel-heading{flex-wrap:wrap;}.compact-panel .panel-meta{margin-left:auto}
- .compact-panel .filter-buttons button{font-size:0;padding:4px 6px}
- .compact-panel .filter-buttons button>span:not(#count){display:none}
- .compact-panel .filter-buttons button>.spectrum-icon{margin:0}.compact-panel .filter-buttons #count{font-size:12px}
  .compact-panel .role-toggle button{padding:5px 7px}.compact-panel #clear-role{padding:4px 6px}
  .compact-panel .panel-heading>div:first-child{margin-bottom:0}
 }
@@ -142,7 +139,7 @@ h1{font-weight:600}.control-label{font-family:inherit;font-size:12px}
 .card-strength .intensity-value{min-width:34px;text-align:right;font-variant-numeric:tabular-nums}
 
 /* Icon-only buttons use one centered content box without text-layout padding. */
-.compact-panel .has-icon>.spectrum-icon{display:block;align-self:center}
+.compact-panel .has-icon>.spectrum-icon{display:inline-block;vertical-align:middle}
 .compact-panel .icon-only,.compact-panel #diagnostics,.compact-panel #show-tips,.compact-panel #details-toggle{display:flex;align-items:center;justify-content:center;flex:0 0 28px;width:28px;min-width:28px;height:28px;min-height:28px;padding:0;line-height:1}
 .compact-panel .icon-only>.spectrum-icon,.compact-panel #diagnostics>.spectrum-icon,.compact-panel #show-tips>.spectrum-icon,.compact-panel #details-toggle>.spectrum-icon{margin:0}
 .compact-panel #details-toggle{align-self:center;border:1px solid #596170;background:#232832}
