@@ -1,0 +1,104 @@
+# Automatic Lumetri LUT application: research
+
+Research date: 2026-11-07. This is an evidence review and experiment plan, not a shipped application feature or a new host-validation result.
+
+## Decision
+
+Do not commit to a replacement rendering effect yet. Investigate a small native control-surface helper that operates Adobe's own Lumetri menus, then test preservation of an already configured Lumetri component. Keep UI automation as a separate fallback.
+
+There is no verified arbitrary-file-to-Lumetri setter in our application. That is narrower than saying automatic Lumetri application is impossible. Adding the Lumetri effect, assigning a LUT to it, and preserving that LUT through export/save/reopen are separate capabilities.
+
+## Evidence and confidence
+
+| Route | Evidence | Assessment for LUT Navigator |
+| --- | --- | --- |
+| UXP effect creation and numeric parameters | Official factory, component-chain and parameter APIs | Available building blocks; not proof of LUT loading |
+| Direct path or menu-index setter | Historical success claims conflict with newer rendered-frame failures | Low confidence; do not expose as Apply |
+| Native Lumetri control-surface helper | Menu-control interface described by an integration project; hardware vendor documents LUT cycling | Best new lead; current Adobe SDK headers and runtime behavior still need validation |
+| Copy a configured Lumetri component | UXP append/insert accepts Component objects | Small experiment worth doing; documentation does not promise cloning or preservation of embedded LUT assets |
+| Lumetri presets | Excalibur reports fixes and also later version-specific failures | Possible in some configurations; not a dependable generic solution yet |
+| Automate native Browse | Adobe documents the UI workflow; existing automation project uses it | Plausible macOS fallback, requires a helper and UI-state validation |
+| Source-media Input LUT ID | Official media/footage APIs | Different stage and scope; no discovered arbitrary-file registration API |
+| Independent rendering effect | Separate Adobe effect SDK architecture | Fallback if native Lumetri routes fail; not required by the research so far |
+
+## 1. Current public UXP surface
+
+Inspected the published `@adobe/premierepro` package version **27.0.0**, its complete TypeScript declarations, and Adobe's current online documentation/changelog. These declarations are not proof of the installed 27.1 Beta runtime's full capabilities.
+
+`VideoFilterFactory.createComponent(matchName)` creates an effect. `VideoComponentChain` can append, insert and remove components. `ComponentParam` exposes typed keyframes and value actions. None of the inspected signatures supplies a dedicated Lumetri LUT-file loader or effect-preset importer. An export/sequence preset API is not an effect-preset API. [Adobe types](https://github.com/adobe/premierepro-types/blob/main/src/premierepro.d.ts), [factory](https://developer.adobe.com/premiere-pro/uxp/ppro-reference/classes/videofilterfactory), [parameters](https://developer.adobe.com/premiere-pro/uxp/ppro-reference/classes/componentparam), [changelog](https://developer.adobe.com/premiere-pro/uxp/changelog/).
+
+An Adobe community response from May 2026 points LUT developers to generic effect and parameter manipulation, without supplying a file-loading method. This is evidence of the gap, not proof that every native or undocumented route is impossible. [Adobe response](https://community.adobe.com/questions-729/how-to-apply-an-input-lut-to-a-clip-using-uxp-1560260).
+
+## 2. Why the older scripting recipes are not enough
+
+A March 2022 developer report describes setting a hidden Lumetri parameter to a path and changing an Input LUT index. That is a real historical lead, but hardcoded indices and host versions matter. [Original report](https://community.adobe.com/questions-729/with-extendscript-how-to-set-the-input-file-or-look-in-lumetri-with-a-external-blob-1388974).
+
+The author of `premiere-cli` reports a July 2026 test on Premiere 26.3.0/macOS where index writes read back correctly but four exported frames were identical. Their findings file also retains an older, contradictory paragraph claiming index selection works. Prefer the explicit pixel test over the value-readback claim; this remains someone else's version-specific experiment. [Test findings](https://github.com/stefanwebb/premiere-cli/blob/main/docs/BUILD_FINDINGS.md).
+
+`PremiereProMCP` also records the inability to load a LUT path through UXP on its tested 26.x workflow. Its source still contains a best-effort setter and an inaccurate comment placing Input LUT in Creative. The presence of an `applyLut` function is not evidence that application works. [Release notes](https://github.com/CaYatur/PremiereProMCP/releases), [implementation](https://github.com/CaYatur/PremiereProMCP/blob/main/plugin/src/handlers/color.js).
+
+Conclusion: switching the entire panel from UXP to CEP would not, by itself, solve this. Neither menu readback nor a successful setter return is an acceptance test.
+
+## 3. Native helper controlling real Lumetri
+
+This is distinct from writing a new image-processing effect. A helper would ask Premiere to change Lumetri's own controls; Premiere would continue rendering the grade.
+
+The `premiere-xpress` integration repository describes `ControlSurfaceHostLumetriSuite`, with menu discovery/readback and `ChangeMenuValue`, plus numeric parameter controls. Its documented menu operation advances by a relative number of entries; it is not an arbitrary-file loader. Treat this as an engineering lead until checked against the actual current Adobe SDK headers. [Integration's interface description](https://github.com/alexlinde/premiere-xpress/blob/main/CONTROL_SURFACE.md).
+
+Separately, Loupedeck's own Premiere manual documents controls for cycling Input LUTs and Creative Looks. That establishes a historical product capability, not that Loupedeck uses this particular suite or that all custom LUTs work in current Premiere. [Loupedeck manual](https://support.loupedeck.com/hubfs/User_Guide_Loupedeck%2B%20for%20Premiere%20Pro_LD4.2c6eb.pdf?hsLang=en).
+
+Proposed experiment: compile the smallest control-surface helper, enumerate actual Lumetri menus, and select one known installed custom LUT through the menu operation. Compare its output with native Browse application of the exact same file. Then test both roles, reset, undo, and save/reopen.
+
+Open issues: custom-file discovery, duplicate display names, selection of the intended Lumetri instance, large-list navigation, menu changes between versions, installation/configuration, and communications with the UXP panel. A hybrid UXP addon can run native code, but does not automatically grant access to every Premiere SDK suite. [Adobe hybrid documentation](https://developer.adobe.com/premiere-pro/uxp/plugins/hybrid-plugins/).
+
+If LUTs must be registered in Premiere's standard folders, that adds setup and potentially a restart; it does not immediately cover arbitrary imported folders. Use Adobe's supported locations, not modifications inside Premiere's application bundle. [Adobe LUT installation](https://helpx.adobe.com/premiere/desktop/correct-color/add-color-effects/install-custom-look-up-table-files.html).
+
+## 4. Presets and configured components
+
+Excalibur's historical changelog reports a fix for LUTs in Lumetri presets in version 1.2.8, dated February 2025. A later developer forum thread reports failure in version 1.2.9 on Premiere 25.2.3/Windows; the developer could reproduce success on an older host but did not resolve the newer case there. This makes presets a credible but inconsistent lead. [Changelog](https://manuscript.knightsoftheeditingtable.com/extensions/excalibur/change-log), [later failure discussion](https://forum.knightsoftheeditingtable.com/d/650-excalibur-not-applying-luts-from-presets).
+
+Generating or parsing `.prfpset` files does not automatically solve importing, applying, or preserving embedded LUT assets. Replaying only exposed parameters can lose opaque effect data. Avoid assuming a third-party preset command is equivalent to Premiere's native preset application.
+
+A smaller UXP experiment is to configure a donor Lumetri instance through native Browse, then pass that Component to another clip's `createAppendComponentAction`. The documented argument accepts Component, but does not specify whether an attached component is cloned, moved, rejected, or copied with its full asset state. Verify donor preservation as well as recipient rendering. [Component-chain API](https://developer.adobe.com/premiere-pro/uxp/ppro-reference/classes/videocomponentchain).
+
+Even successful copying solves reuse of previously prepared LUTs; it does not automatically load a newly discovered arbitrary file. A template library would need an explicit preparation/import process and separate Technical/Creative behavior.
+
+## 5. Native Browse automation
+
+A helper could verify the intended clip/effect, open the appropriate native Browse dialog, choose the exact file, and confirm completion. This preserves Lumetri as the rendering effect. Adobe documents both native LUT selection and loading an external file through Browse. [Adobe workflow](https://helpx.adobe.com/premiere/desktop/correct-color/add-color-effects/add-look-up-tables.html).
+
+The `gradekit` author describes a companion that performs this via screen automation. It is evidence of a proposed/implemented UI workflow, not a packaged library we have validated for this extension. [Author's README](https://github.com/Joona-t/gradekit).
+
+For a distributable app, Codex computer-use tools cannot be a runtime dependency. A macOS helper would need suitable accessibility access and robust UI discovery; Windows needs its own implementation. Apple notes that applications may not implement every accessibility operation. UXP's external-launch APIs also involve manifest permissions and consent, so we cannot promise a seamless helper launch on every click. [Apple accessibility API](https://developer.apple.com/documentation/applicationservices/axuielement_h), [Adobe external processes](https://developer.adobe.com/uxp/guides/how-to/recipes/external-process/).
+
+Prefer accessible elements and observed dialog state over fixed coordinates. If the target or dialog cannot be confirmed, stop before making a change. Test cancellation, focus changes, multiple monitors and English/German/Japanese/Spanish Premiere UI separately from our panel language.
+
+## 6. Other APIs that should not be confused with this feature
+
+`ClipProjectItem.createSetInputLUTIDAction` and footage interpretation's LUT-ID setter operate on source-media interpretation and take an ID. They do not take an arbitrary `.cube` path and do not represent Lumetri Creative Look. Changing source interpretation can affect multiple uses of the media, unlike changing one timeline clip's effect. No suitable file-to-ID registration API was found in the inspected public types. [ClipProjectItem](https://developer.adobe.com/premiere-pro/uxp/ppro-reference/classes/clipprojectitem), [FootageInterpretation](https://developer.adobe.com/premiere-pro/uxp/ppro-reference/classes/footageinterpretation).
+
+Pre-rendering graded replacement media is technically a different workflow, but would sacrifice the requested editable Lumetri workflow. Editing saved project XML or undocumented blobs is not recommended as the production application path.
+
+## 7. Audit of our previous local experiment
+
+Reviewed the existing scratch scripts and exported PNGs; did not run a new live Premiere mutation during this research pass.
+
+- The file named `before.png` displays **Media pending**. It is not a valid baseline for judging LUT output. This weakens the earlier experiment and must be corrected in the next test.
+- `pair34.png` visibly differs from `reopenedPair.png`: maximum decoded channel difference 148; mean absolute difference approximately 34.31 across RGBA channels at 320×180.
+- `reopenedPair.png` is pixel-identical to `param7.png` and `param35.png` from the earlier probe.
+- These artifacts show non-equivalent captured states after reopening. They do not establish that the selected filename was rendered correctly before saving, nor prove that every Lumetri API route fails.
+
+Do not use these old assets as a complete acceptance suite or publish personal reference imagery with the research.
+
+## 8. Next experiments and stopping criteria
+
+1. **Native control-surface menu selection:** verify current Adobe headers; use a minimal helper and one installed synthetic LUT. Test Input and Creative independently. If the relevant menu is not exposed or rendered output does not match Browse, record the exact limitation.
+2. **Configured-component transfer:** native Browse loads the synthetic LUT onto a donor; append to a second clip. Check source unchanged, destination changed, both effects independent, and reopen retains the result.
+3. **Preset pathway:** only continue beyond a small probe if a current-host example preserves the embedded LUT. A historical vendor fix is insufficient.
+4. **UI helper fallback:** prove the exact-file Browse flow on macOS, including cancellation and wrong-target prevention. Separate a successful interactive demo from unattended repeatability.
+
+Use a disposable project with synthetic ready-to-render color patches, an identity LUT and two unmistakably different LUTs. Save a stable ungraded baseline and a native-Browse reference for each LUT. Reject pending/offline/error frames. Compare decoded pixels against the corresponding native reference, not the browser preview renderer.
+
+For every candidate, require: A → B replacement without stacking; clear only the intended slot; preserve unrelated grades; Technical + Creative together; Creative intensity; undo/redo; short video export; project close/reopen; Premiere restart; and rendering with our panel/helper unloaded. Test both current stable Premiere and the installed Beta before broad compatibility claims. Record exact host build, UXP version, OS, color-management configuration and effect counts.
+
+Release decision: retain native Lumetri if one approach passes these tests with acceptable setup and reliability. Otherwise evaluate an independently implemented rendering effect with explicit project portability requirements. No product code, repository visibility, or timeline effects were changed by this research.

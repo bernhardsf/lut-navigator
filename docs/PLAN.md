@@ -2,6 +2,8 @@
 
 **Product:** an Adobe Premiere Pro UXP panel. The customized existing panel is the approved visual reference (see DESIGN_REFERENCE.md). The browser exists only as a test harness; no standalone dashboard redesign.
 
+**Application research (2026-11-07):** [Automatic Lumetri application](LUMETRI_RESEARCH.md) records current API evidence, conflicting preset reports, the limitations of our earlier probe, and the next experiments. Prioritize a native Lumetri control-surface helper and configured-component transfer before choosing a replacement rendering effect. These are unverified candidates; the shipped panel still provides previews and manual Browse guidance.
+
 ## Accepted product decisions
 
 - Technical conversion and creative look are separate ordered stages.
