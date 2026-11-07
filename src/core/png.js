@@ -1,0 +1,18 @@
+import {decode,encode} from 'fast-png';
+export function decodeFrame(bytes){
+ const image=decode(bytes,{checkCrc:true});
+ if(![8,16].includes(image.depth)||![3,4].includes(image.channels))throw Error('Capture must be an RGB or RGBA PNG');
+ const pixels=new Uint8ClampedArray(image.width*image.height*4);
+ const scale=image.depth===16?257:1;
+ for(let p=0;p<image.width*image.height;p++){
+  for(let c=0;c<3;c++)pixels[p*4+c]=Math.round(image.data[p*image.channels+c]/scale);
+  pixels[p*4+3]=image.channels===4?Math.round(image.data[p*4+3]/scale):255;
+ }
+ return {width:image.width,height:image.height,pixels};
+}
+export function pngUrl(frame){
+ const bytes=encode({width:frame.width,height:frame.height,data:frame.pixels,channels:4,depth:8});
+ const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';let result='';
+ for(let i=0;i<bytes.length;i+=3){const n=(bytes[i]<<16)|((bytes[i+1]||0)<<8)|(bytes[i+2]||0);result+=alphabet[(n>>>18)&63]+alphabet[(n>>>12)&63]+(i+1<bytes.length?alphabet[(n>>>6)&63]:'=')+(i+2<bytes.length?alphabet[n&63]:'=');}
+ return 'data:image/png;base64,'+result;
+}
