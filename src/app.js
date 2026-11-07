@@ -60,7 +60,7 @@ if(renderAll){
  for(const canvas of [...foreground,...background])schedule(canvas);
 }
 }
-for(const button of document.querySelectorAll('[data-filter]'))button.onclick=()=>{filter=button.dataset.filter;document.querySelectorAll('[data-filter]').forEach(x=>x.classList.toggle('active',x===button));drawGrid();};
+for(const button of document.querySelectorAll('[data-filter]'))button.onclick=()=>{filter=button.dataset.filter;document.querySelectorAll('[data-filter]').forEach(x=>{x.classList.toggle('active',x===button);x.setAttribute('aria-pressed',String(x===button));});drawGrid();};
 $('search').oninput=drawGrid;
 function syncRoleSelection(){
  selected=$(role).value;const item=items.find(x=>x.id===selected);
@@ -81,7 +81,7 @@ async function importFiles(event){let added=0,duplicates=0,failed=0;for(const fi
 $('lut-files').onchange=importFiles;$('lut-folder').onchange=importFiles;
 let importedImage=false,imageRequest=0;
 $('load-image').onclick=()=>$('image-file').click();$('image-file').onchange=async event=>{const file=event.target.files[0];if(!file)return;const request=++imageRequest;try{const bitmap=await createImageBitmap(file);if(request!==imageRequest){bitmap.close();return;}const canvas=document.createElement('canvas');canvas.width=640;canvas.height=Math.max(1,Math.round(640*bitmap.height/bitmap.width));if(canvas.height>2560){bitmap.close();throw Error('Image aspect ratio too tall');}canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();importedImage=true;$('source-label').removeAttribute('data-localized');$('source-label').textContent=file.name;setReference(canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height));}catch{status('Could not decode this image. Try a JPEG or PNG.');}event.target.value='';};
-$('prepare').onclick=()=>{message($('lumetri-target'),role==='technical'?'Basic Correction → Input LUT → Browse…':'Creative → Look → Browse…');$('lumetri-guide').hidden=false;document.querySelector('.advanced').appendChild($('lumetri-guide'));$('lut-path').hidden=true;$('copy-path').hidden=true;status(host.prepareLut().message);};
+$('prepare').onclick=()=>{message($('lumetri-target'),role==='technical'?'Basic Correction → Input LUT → Browse…':'Creative → Look → Browse…');$('lumetri-guide').hidden=false;$('details-content').appendChild($('lumetri-guide'));$('lut-path').hidden=true;$('copy-path').hidden=true;status(host.prepareLut().message);};
 $('diagnostics').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(diagnosticReport({count:items.length,errors}),null,2));status('Diagnostic report copied. No file names or paths included.');}catch{status('Clipboard unavailable. Allow clipboard access and try again.');}};
 const demos=[['Neutral',[1,1,1]],['Amber afternoon',[1.13,1.02,.82]],['Cool air',[.84,1.01,1.15]],['Faded evergreen',[.9,1.08,.91]],['Soft rose',[1.1,.91,1.03]],['Silver screen',null]];
 for(const [name,gain] of demos)await add(makeCube(name,rgb=>gain?rgb.map((x,c)=>x*gain[c]):Array(3).fill(rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722)),name);

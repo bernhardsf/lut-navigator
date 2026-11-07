@@ -13,7 +13,7 @@ const server=http.createServer(async(req,res)=>{
   try {
     const url=new URL(req.url,'http://localhost');
     const relative=decodeURIComponent(url.pathname)==='/'?'index.html':decodeURIComponent(url.pathname).slice(1);
-    if (!(relative==='index.html'||relative==='style.css'||relative.startsWith('src/'))) throw Error();
+    if (!(relative==='index.html'||relative==='style.css'||relative.startsWith('src/')||relative.startsWith('assets/'))) throw Error();
     const file=path.resolve(root,relative);
     if(!file.startsWith(root+path.sep)||(await stat(file)).isDirectory()) throw Error();
     let content=await readFile(file);
@@ -22,5 +22,5 @@ const server=http.createServer(async(req,res)=>{
   } catch {res.writeHead(404);res.end('Not found');}
 });
 let timer;
-watch(root,{recursive:true},(_,file)=>{if(file && (file.startsWith('src/')||['index.html','style.css'].includes(file))) {clearTimeout(timer);timer=setTimeout(()=>clients.forEach(c=>c.write('data: reload\n\n')),100);}});
+watch(root,{recursive:true},(_,file)=>{if(file && (file.startsWith('src/')||file.startsWith('assets/')||['index.html','style.css'].includes(file))) {clearTimeout(timer);timer=setTimeout(()=>clients.forEach(c=>c.write('data: reload\n\n')),100);}});
 server.listen(Number(process.env.PORT||4173),'127.0.0.1',()=>console.log('LUT Navigator: http://127.0.0.1:'+server.address().port));

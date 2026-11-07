@@ -1,15 +1,12 @@
-import {message} from './i18n.js';
-// Spectrum V1: native UXP UI icons where available, official workflow SVGs elsewhere.
-const nativeNames={Search:'Magnifier',Star:'Star',StarOutline:'StarOutline',Close:'CrossSmall',InfoOutline:'InfoSmall'};
+import {message,attribute} from './i18n.js';
+// Use the same pinned Spectrum V1 SVGs in both hosts; native UI glyphs can vary by runtime.
 export function createIcon(name) {
- const native=document.body.classList.contains('host-uxp') && nativeNames[name];
- const element=document.createElement(native?'sp-icon':'img');
+ const element=document.createElement('img');
  element.className='spectrum-icon';
  element.setAttribute('aria-hidden','true');
  element.setAttribute('slot','icon');
  element.setAttribute('data-icon',name);
- if(native){element.setAttribute('name',`ui:${native}`);element.setAttribute('size','s');}
- else {element.src=`src/icons/${name}.svg`;element.alt='';element.width=18;element.height=18;}
+ element.src=`src/icons/${name}.svg`;element.alt='';element.width=18;element.height=18;
  return element;
 }
 export function setControl(element,name,label='') {
@@ -27,8 +24,12 @@ export function decorateControls(){
  for(const button of document.querySelectorAll('[data-size]')){setControl(button,icons[button.dataset.size]);button.title=button.getAttribute('aria-label');}
  for(const [filter,icon] of Object.entries({all:'ViewGrid',recent:'History',favorites:'StarOutline'})){
   const button=document.querySelector(`[data-filter="${filter}"]`);
-  // Keep the live count node intact.
-  button.insertBefore(createIcon(icon),button.firstChild);button.classList.add('has-icon');
+  // Keep the live count node intact; secondary filters are icon-only.
+  const label={all:'All',recent:'Recent',favorites:'Favorites'}[filter];
+  attribute(button,'aria-label',label);attribute(button,'title',label);
+  button.setAttribute('aria-pressed',String(button.classList.contains('active')));
+  if(filter==='all'){button.insertBefore(createIcon(icon),button.firstChild);button.classList.add('has-icon');}
+  else setControl(button,icon);
  }
  const search=document.getElementById('search');
  const wrapper=document.createElement('div');wrapper.className='search-box';

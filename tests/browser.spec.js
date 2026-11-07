@@ -9,7 +9,7 @@ test('browse, transform, hold original, favorites, tags and honest host status',
  await expect.poll(pixel).not.toEqual(original);
  await page.getByRole('button',{name:'Hold for original'}).focus();await page.keyboard.down('Space');await expect.poll(pixel).toEqual(original);await page.keyboard.up('Space');await expect.poll(pixel).not.toEqual(original);
  await page.getByRole('button',{name:'Favorite Cool air',exact:true}).click();await page.getByRole('button',{name:'Favorites',exact:true}).click();await expect(page.locator('.card')).toHaveCount(2);
- await page.locator('.advanced summary').click();await page.locator('#tags').fill('winter, blue');await page.locator('#tags').press('Tab');await page.locator('#search').fill('winter');await expect(page.locator('.card')).toHaveCount(2);await page.locator('#search').fill('unknown');await expect(page.locator('#empty')).toBeVisible();
+ await page.locator('#details-toggle').click();await page.locator('#tags').fill('winter, blue');await page.locator('#tags').press('Tab');await page.locator('#search').fill('winter');await expect(page.locator('.card')).toHaveCount(2);await page.locator('#search').fill('unknown');await expect(page.locator('#empty')).toBeVisible();
  await page.getByRole('button',{name:'Show Lumetri instructions'}).click();await expect(page.getByRole('status')).toContainText('Nothing has been applied');
  await page.reload();await page.getByRole('button',{name:'Favorites',exact:true}).click();await expect(page.locator('.card')).toHaveCount(2);expect(errors).toEqual([]);
 });
@@ -75,7 +75,7 @@ test('compact prototype: filters beside search, role-specific selection and clea
 
  await page.locator('#clear-role').click();await expect(page.locator('.card.selected')).toContainText('No LUT / Original');await expect(page.locator('#creative-selection')).toHaveText('None');await expect(page.locator('#technical-selection')).toHaveText('Neutral');
  await page.getByRole('button',{name:'Technical',exact:true}).click();await expect(page.locator('.card.selected')).toContainText('Neutral');
- await page.locator('.advanced summary').click();await page.locator('#prepare').click();await expect(page.locator('#lumetri-target')).toContainText('Basic Correction');
+ await page.locator('#details-toggle').click();await page.locator('#prepare').click();await expect(page.locator('#lumetri-target')).toContainText('Basic Correction');
 });
 
 test('prototype render policy covers offscreen cards, cancels background work and persists',async({page})=>{
@@ -118,4 +118,20 @@ test('selecting and clearing a LUT preserves thumbnails, pixels and scroll posit
  await page.getByRole('button',{name:'Preview No LUT / Original',exact:true}).click();
  await expect(page.locator('#technical-selection')).toHaveText('Cool air');await expect(page.locator('#creative-selection')).toHaveText('None');
  await page.locator('[data-filter=favorites]').click();await expect(page.locator('.card').first()).toContainText('No LUT / Original');
+});
+
+test('header details and button geometry remain consistent across states',async({page})=>{
+ await page.goto('/');const toggle=page.locator('.header-links #details-toggle');
+ await expect(toggle).toHaveAccessibleName('Details');await expect(toggle.locator('[data-icon=Properties]')).toHaveCount(1);await expect(toggle).toHaveText('');
+ await expect(page.locator('.advanced')).toBeHidden();await toggle.click();await expect(page.locator('.advanced')).toBeVisible();await toggle.click();await expect(page.locator('.advanced')).toBeHidden();
+ const buttons=page.locator('[data-filter], [data-lut-role], [data-size], #labels');
+ for(const button of await buttons.all()){
+  const radius=await button.evaluate(el=>getComputedStyle(el).borderRadius);
+  await button.click();expect(await button.evaluate(el=>getComputedStyle(el).borderRadius)).toBe(radius);
+  await button.blur();expect(await button.evaluate(el=>getComputedStyle(el).borderRadius)).toBe(radius);
+ }
+ for(const [selector,name] of [['[data-filter=recent]','Recent'],['[data-filter=favorites]','Favorites'],['#clear-role','Clear']]){await expect(page.locator(selector)).toHaveText('');await expect(page.locator(selector)).toHaveAccessibleName(name);await expect(page.locator(selector)).toHaveAttribute('title',name);}
+ await expect(page.locator('[data-filter=all]')).toContainText('All');await expect(page.locator('[data-filter=all]')).not.toContainText('LUTs');
+ await expect(page.locator('.app-logo')).toHaveJSProperty('complete',true);
+ expect(await page.locator('.app-logo').evaluate(el=>el.naturalWidth)).toBeGreaterThan(0);
 });

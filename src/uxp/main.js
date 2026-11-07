@@ -88,7 +88,7 @@ function start(){
  for(const button of document.querySelectorAll('[data-lut-role]'))button.addEventListener('click',()=>{role=button.dataset.lutRole;syncSelection();draw();});
  bind('prepare',guide);
  $('search').addEventListener('input',draw);$('tags').addEventListener('change',()=>{if(selected){selected.tags=$('tags').value.split(',').map(x=>x.trim()).filter(Boolean);persist(selected);}});
- for(const button of document.querySelectorAll('[data-filter]'))button.addEventListener('click',()=>{filter=button.dataset.filter;for(const other of document.querySelectorAll('[data-filter]'))other.classList.toggle('active',other===button);draw();});
+ for(const button of document.querySelectorAll('[data-filter]'))button.addEventListener('click',()=>{filter=button.dataset.filter;for(const other of document.querySelectorAll('[data-filter]')){other.classList.toggle('active',other===button);other.setAttribute('aria-pressed',String(other===button));}draw();});
  function hold(value){original=value;$('original').setAttribute('aria-pressed',String(value));draw();}
  $('original').addEventListener('pointerdown',()=>hold(true));document.addEventListener('pointerup',()=>{if(original)hold(false);});document.addEventListener('pointercancel',()=>{if(original)hold(false);});window.addEventListener('blur',()=>{if(original)hold(false);});
  $('original').addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();hold(true);}});$('original').addEventListener('keyup',()=>hold(false));

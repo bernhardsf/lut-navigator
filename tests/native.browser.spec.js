@@ -75,5 +75,7 @@ test('native selection keeps rendered and queued thumbnails, original clears onl
  await page.locator('[data-lut-role=technical]').click();await firstLook.click();await expect(page.locator('#technical-selection')).toHaveText('Look 0');
  await page.locator('[data-lut-role=creative]').click();await firstLook.click();await page.locator('.card').first().locator('.choose').click();
  await expect(page.locator('#technical-selection')).toHaveText('Look 0');await expect(page.locator('#creative-selection')).toHaveText('None');
+ await expect(page.locator('.header-links #details-toggle [data-icon=Properties]')).toHaveCount(1);
+ await page.locator('#details-toggle').click();await expect(page.locator('.advanced')).toBeVisible();
  expect(errors).toEqual([]);
 });

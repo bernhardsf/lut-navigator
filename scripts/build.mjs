@@ -5,6 +5,7 @@ import {watch} from 'node:fs';
 await mkdir('dist',{recursive:true});
 async function compile(){
  let html=await readFile('index.html','utf8');
+ html=html.replace('<body class="compact-panel">','<body class="compact-panel host-uxp">');
  html=html.replace('<script type="module" src="/src/app.js"></script>','<script src="index.js"></script>');
  html=html.replace(/<select id="language"[\s\S]*?<\/select>/,`<sp-picker id="language" aria-label="Language"><sp-menu slot="options">${locales.map(locale=>`<sp-menu-item>${locale.label}</sp-menu-item>`).join('')}</sp-menu></sp-picker>`);
  // Keep the same panel layout, using UXP's native controls instead of browser controls.
@@ -17,7 +18,10 @@ async function compile(){
  html=html.replace(/<details class="advanced">/,'<div class="advanced">').replace(/<summary>[\s\S]*?<\/summary>/,'').replace('</details>','</div>');
  await build({entryPoints:['src/uxp/main.js'],bundle:true,platform:'browser',format:'cjs',target:'es2020',external:['uxp','premierepro'],outfile:'dist/index.js'});
  await cp('src/icons','dist/src/icons',{recursive:true});
- await writeFile('dist/index.html',html);await writeFile('dist/style.css',(await readFile('style.css','utf8')).replace(/(?<![\w-])button(?=[\s.:#\[>,{])/g,'sp-action-button').replace(/\.preview-sizing input/g,'.preview-sizing sp-slider'));await copyFile('manifest.json','dist/manifest.json');
+ await cp('assets','dist/assets',{recursive:true});
+ // Native builds always use the compact layout. Avoid body-class selector invalidation in UXP.
+ await writeFile('dist/index.html',html);await writeFile('dist/style.css',(await readFile('style.css','utf8')).replace(/(?<![\w-])button(?=[\s.:#\[>,{])/g,'sp-action-button').replace(/\.preview-sizing input/g,'.preview-sizing sp-slider').replaceAll('.compact-panel ','').replaceAll('body.host-uxp','body').replaceAll('.host-uxp ','').replaceAll('.host-uxp{','body{'));await copyFile('manifest.json','dist/manifest.json');
+ await copyFile('LICENSE','dist/LICENSE');
  const licenses=[];for(const name of ['fast-png','fflate','iobuffer','@adobe/spectrum-css-workflow-icons']){try{const license=await readFile(`node_modules/${name}/LICENSE`,'utf8');licenses.push(`${name}\n${license}`);}catch{const license=await readFile(`node_modules/${name}/LICENSE.txt`,'utf8');licenses.push(`${name}\n${license}`);}}
  licenses.push(await readFile('src/icons/COPYRIGHT','utf8'));
  licenses.push('text-encoding\n'+await readFile('node_modules/text-encoding/LICENSE.md','utf8'));
@@ -26,4 +30,4 @@ async function compile(){
 }
 await compile();
 if(process.argv.includes('--watch')){let timer;let running=false;async function rebuild(){if(running){timer=setTimeout(rebuild,100);return;}running=true;try{await compile();}catch(e){console.error(e);}finally{running=false;}}
- watch('.',{recursive:true},(_,file)=>{if(file&&(file.startsWith('src/')||['index.html','style.css','manifest.json'].includes(file))){clearTimeout(timer);timer=setTimeout(rebuild,150);}});}
+ watch('.',{recursive:true},(_,file)=>{if(file&&(file.startsWith('src/')||file.startsWith('assets/')||['index.html','style.css','manifest.json'].includes(file))){clearTimeout(timer);timer=setTimeout(rebuild,150);}});}

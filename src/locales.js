@@ -225,6 +225,7 @@ export const catalogs={ja,es:{
 
 // Compact prototype controls, pending native-layout review.
 const prototypeCopy={
+ 'All':['すべて','Todas','Alle'],
  'No LUT / Original':['LUT なし / 元の画像','Sin LUT / Original','Keine LUT / Original'],
  'Clear this stage; keep the other stage.':['この段階の LUT を解除します。もう一方の段階は保持されます。','Borra esta etapa; conserva la otra.','Diese Stufe zurücksetzen; die andere Stufe bleibt erhalten.'],
  'Render all previews':['すべてのプレビューを描画','Renderizar todas las vistas previas','Alle Vorschauen rendern'],
