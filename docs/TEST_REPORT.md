@@ -55,3 +55,7 @@ Installed through Adobe's installer without restarting Premiere Beta. Verified t
 Native inspection in the disposable Navigator-Smoke project found body-scoped CSS reverting after interactions. Flattening those scopes in the native stylesheet restored consistent compact buttons, joined role controls and translucent caption overlays without restarting Premiere. The new logo, first No LUT card, compact filters and Details icon were visibly present. This native visual smoke pass does not measure every hover state or all background jobs, nor validate Lumetri color matching. Imported user LUT files and project captures remain outside the repository.
 
 The browser prototype was visually checked with Cool air at 50% strength. The intensity slider is prototype-only; the new hold-original Switch icon ships in both hosts. Native timeline LUT application remains manual.
+
+## Icon alignment follow-up — 2026-11-07
+
+All 14 core tests and 16 browser/simulated-host tests pass (30 total). Added center-point checks for icon-only buttons at 390, 700 and 1000 px panel widths, plus a language-switch regression that keeps the SVG artwork intact. Responsive controls now remove caption layout entirely while keeping localized accessible names; icon-only buttons use a consistent square box and zero icon margins. SVG images no longer use the native component icon slot. Parent localization bindings are removed when decorating a button so a later language change cannot overwrite its icon.

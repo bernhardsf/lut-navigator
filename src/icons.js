@@ -4,15 +4,15 @@ export function createIcon(name) {
  const element=document.createElement('img');
  element.className='spectrum-icon';
  element.setAttribute('aria-hidden','true');
- element.setAttribute('slot','icon');
  element.setAttribute('data-icon',name);
  element.src=`src/icons/${name}.svg`;element.alt='';element.width=18;element.height=18;
  return element;
 }
 export function setControl(element,name,label='') {
+ element.removeAttribute('data-localized');
  element.textContent='';
  element.appendChild(createIcon(name));
- if(label){const text=document.createElement('span');text.className='control-label';message(text,label);element.appendChild(text);}
+ if(label){attribute(element,'aria-label',label);attribute(element,'title',label);const text=document.createElement('span');text.className='control-label';message(text,label);element.appendChild(text);}
  element.classList.add('has-icon');
  element.classList.toggle('icon-only',!label);
 }

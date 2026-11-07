@@ -155,3 +155,21 @@ test('prototype creative intensity changes only the chosen preview and survives 
  await page.locator('#language').selectOption('de');await expect(page.getByRole('slider',{name:'Creative-Intensität'})).toHaveValue('50');
  await expect(page.locator('#original [data-icon=Switch]')).toHaveCount(1);
 });
+
+test('icon-only controls stay centered at wide and narrow panel sizes',async({page})=>{
+ await page.goto('/');
+ for(const width of [1000,700,390]){
+  await page.setViewportSize({width,height:800});
+  const selectors=['#diagnostics','#show-tips','#details-toggle','[data-filter=recent]','[data-filter=favorites]','#clear-role'];
+  if(width<=780)selectors.push('#folder','#import','#lock','#labels','#original');
+  for(const selector of selectors){
+   const button=page.locator(selector),box=await button.boundingBox(),icon=await button.locator('.spectrum-icon').boundingBox();
+   expect(Math.abs(box.x+box.width/2-icon.x-icon.width/2),`${width} ${selector} horizontal`).toBeLessThan(1);
+   expect(Math.abs(box.y+box.height/2-icon.y-icon.height/2),`${width} ${selector} vertical`).toBeLessThan(1);
+   await expect(button).toHaveAttribute('aria-label',/.+/);
+  }
+ }
+ await page.locator('#language').selectOption('ja');
+ await expect(page.locator('#original [data-icon=Switch]')).toHaveCount(1);
+ await expect(page.locator('#folder [data-icon=FolderAdd]')).toHaveCount(1);
+});
