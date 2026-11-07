@@ -1,0 +1,78 @@
+import './compat.js';
+import {message,t} from '../i18n.js';
+import {setControl} from '../icons.js';
+import {createPremiereHost} from '../adapters/premiere.js';
+import {parseCube,renderPixels} from '../core/cube.js';
+import {decodeFrame,pngUrl} from '../core/png.js';
+import {filterLibrary} from '../core/library.js';
+import {setupPanelLayout} from '../panel-layout.js';
+import {bindPanelControls} from '../panel-controls.js';
+const uxp=require('uxp'),ppro=require('premierepro');
+const host=createPremiereHost(ppro,uxp);
+const $=id=>document.getElementById(id);
+let started=false,timer,busy=false,follow=true,frame=null,key='',version=0,items=[],filter='all',selected=null,role='creative',slots={technical:null,creative:null},original=false,panel,layout,failures=0;
+let metadata={};try{metadata=JSON.parse(localStorage.getItem('navigator:uxp:metadata')||'{}');}catch{}
+if(!metadata||typeof metadata!=='object'||Array.isArray(metadata))metadata={};
+function status(source,params){message($('status'),source,params);}
+function persist(item){metadata[item.path]={favorite:item.favorite,tags:item.tags,usedAt:item.usedAt};try{localStorage.setItem('navigator:uxp:metadata',JSON.stringify(metadata));}catch{status('Preferences could not be saved.');}}
+function bind(id,fn){$(id).addEventListener('click',()=>Promise.resolve().then(fn).catch(()=>{failures++;status('Operation failed. Retry or copy diagnostics.');}));}
+function syncSelection(){selected=slots[role];$('selection').hidden=!selected;if(selected){$('selection-name').textContent=selected.name;$('tags').value=selected.tags.join(', ');}$('lumetri-guide').hidden=true;}
+function selectItem(item){slots[role]=item;item.usedAt=Date.now();persist(item);syncSelection();status('Preview only · This LUT has not been applied in Premiere.');draw();}
+function guide(){if(!selected)return;layout.openDetails();$('lumetri-guide').hidden=false;$('lut-path').value=selected.path;message($('lumetri-target'),role==='technical'?'Basic Correction → Input LUT → Browse…':'Creative → Look → Browse…');status('Choose this file in native Lumetri Color. Add Lumetri Color if needed. Nothing has been applied automatically.');}
+async function importEntries(entries){let added=0,failed=0;for(const file of entries){try{if(items.some(item=>item.path===file.nativePath))continue;const text=await file.read();if(text.length>24*1024*1024)throw Error('Too large');const lut=parseCube(text),saved=metadata[file.nativePath]||{};items.push({name:file.name.replace(/\.cube$/i,''),path:file.nativePath,lut,favorite:saved.favorite===true,tags:Array.isArray(saved.tags)?saved.tags:[],usedAt:Number(saved.usedAt)||0});added++;}catch{failed++;failures++;}}status('Added {added} LUTs; {failed} invalid or unsupported files.',{added,failed});draw();}
+function draw(){
+ const generation=++version,grid=$('grid');grid.innerHTML='';layout.render(role,name=>slots[name]);
+ const visible=filterLibrary(items,{query:$('search').value,filter});$('count').textContent=String(items.length);$('visible-count').textContent=String(visible.length);
+ $('empty-state').hidden=!!frame&&visible.length>0;$('empty-folder').hidden=items.length>0;message($('empty'),!frame?'Open a sequence to preview the current frame.':items.length?'No matching LUTs.':'Choose a LUT folder to browse your looks.');
+ if(!frame)return;
+ const source=frame;
+ const pending=[];
+ for(const item of visible){
+  const card=document.createElement('div');card.className='card'+(selected===item?' selected':'');
+  const choose=document.createElement('div');choose.className='choose';choose.setAttribute('tabindex','0');choose.setAttribute('role','button');choose.setAttribute('aria-label',t('Preview {name}',{name:item.name}));
+  const image=document.createElement('img');image.alt=item.name;
+  const copy=document.createElement('div');copy.className='card-copy';const name=document.createElement('strong');name.textContent=item.name;copy.appendChild(name);choose.appendChild(image);choose.appendChild(copy);choose.setAttribute('aria-pressed',String(selected===item));choose.addEventListener('click',()=>selectItem(item));choose.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();selectItem(item);}});
+  const favorite=document.createElement('sp-action-button');favorite.className='favorite';setControl(favorite,item.favorite?'Star':'StarOutline');favorite.setAttribute('aria-pressed',String(item.favorite));favorite.setAttribute('aria-label',t('Favorite {name}',{name:item.name}));favorite.addEventListener('click',()=>{item.favorite=!item.favorite;persist(item);draw();});
+  if(selected===item){const badge=document.createElement('span');badge.className='selection-badge';message(badge,'Selected');choose.appendChild(badge);}
+  card.appendChild(choose);card.appendChild(favorite);grid.appendChild(card);
+  const stages=role==='technical'?[item.lut,slots.creative?.lut]:[slots.technical?.lut,item.lut];
+  pending.push(()=>{image.src=pngUrl({...source,pixels:renderPixels(source.pixels,original?[]:stages.filter(Boolean))});});
+ }
+ panel.layout();
+ // Yield between cards. A new capture/filter cancels the remaining old batch.
+ async function render(){for(const job of pending){if(generation!==version)return;try{job();}catch{status('Could not render a LUT preview.');}await new Promise(resolve=>setTimeout(resolve,0));}}
+ void render();
+}
+async function refresh(){
+ if(busy||(!follow&&frame))return;busy=true;
+ try{
+  const context=await host.context();
+  if(!context){if(frame){frame=null;key='';draw();}message($('connection-title'),'No active sequence');message($('connection-detail'),'Open a sequence to preview the current frame.');return;}
+  message($('connection-title'),'Connected to Premiere Pro');$('connection-detail').removeAttribute('data-localized');$('connection-detail').textContent=context.name;
+  if(context.key===key&&frame)return;
+  const bytes=await host.capture(context);
+  // Lock may have changed during the asynchronous capture.
+  if(!follow&&frame)return;
+  frame=decodeFrame(bytes);key=context.key;message($('source-label'),'Current sequence frame · includes existing effects');draw();
+ }catch{failures++;status('Frame capture failed. Open a sequence and retry.');}finally{busy=false;}
+}
+function start(){
+ if(started)return;started=true;document.body.classList.add('host-uxp');layout=setupPanelLayout({native:true});panel=bindPanelControls({redraw:draw});setControl($('diagnostics'),'Copy','Copy diagnostics');
+ status('Preview only · confirm the LUT in Lumetri.');message($('connection-title'),'Connecting to Premiere Pro');message($('connection-detail'),'Checking the active sequence…');setControl($('lock'),'LockOpen','Following');$('lock').setAttribute('aria-pressed','false');
+ $('github-project').addEventListener('click',async event=>{event.preventDefault();try{const error=await uxp.shell.openExternal($('github-project').getAttribute('href'),t('Open the GitHub project in your browser.'));if(error)status('Could not open the GitHub project.');}catch{status('Could not open the GitHub project.');}});
+ const chooseFolder=async()=>importEntries(await host.chooseFolder());bind('folder',chooseFolder);bind('empty-folder',chooseFolder);bind('import',async()=>importEntries(await host.chooseFiles()));
+ bind('lock',()=>{follow=!follow;setControl($('lock'),follow?'LockOpen':'LockClosed',follow?'Following':'Reference locked');$('lock').setAttribute('aria-pressed',String(!follow));if(follow){key='';void refresh();}});
+ bind('copy-path',async()=>{await navigator.clipboard.setContent({'text/plain':$('lut-path').value});status('LUT path copied. Confirm the file in Lumetri’s Browse dialog.');});
+ bind('clear-role',()=>{slots[role]=null;syncSelection();draw();status('Preview selection cleared. The project is unchanged.');});
+ for(const button of document.querySelectorAll('[data-lut-role]'))button.addEventListener('click',()=>{role=button.dataset.lutRole;syncSelection();draw();});
+ bind('prepare',guide);
+ $('search').addEventListener('input',draw);$('tags').addEventListener('change',()=>{if(selected){selected.tags=$('tags').value.split(',').map(x=>x.trim()).filter(Boolean);persist(selected);}});
+ for(const button of document.querySelectorAll('[data-filter]'))button.addEventListener('click',()=>{filter=button.dataset.filter;for(const other of document.querySelectorAll('[data-filter]'))other.classList.toggle('active',other===button);draw();});
+ function hold(value){original=value;$('original').setAttribute('aria-pressed',String(value));draw();}
+ $('original').addEventListener('pointerdown',()=>hold(true));document.addEventListener('pointerup',()=>{if(original)hold(false);});document.addEventListener('pointercancel',()=>{if(original)hold(false);});window.addEventListener('blur',()=>{if(original)hold(false);});
+ $('original').addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();hold(true);}});$('original').addEventListener('keyup',()=>hold(false));
+ bind('diagnostics',async()=>{await navigator.clipboard.setContent({'text/plain':JSON.stringify({app:'LUT Navigator',version:'0.1.0',host:'Premiere Pro',lutCount:items.length,captureAvailable:!!frame,failures},null,2)});status('Diagnostics copied without project names or file paths.');});
+ // Native UXP capture uses PNG buffers, not browser Canvas/Worker APIs.
+ draw();void refresh();timer=setInterval(()=>void refresh(),1200);
+}
+uxp.entrypoints.setup({panels:{navigator:{show(){start();},destroy(){clearInterval(timer);version++;started=false;}}},plugin:{create(){},destroy(){clearInterval(timer);version++;}}});
