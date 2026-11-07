@@ -1,0 +1,29 @@
+{
+  "name": "lut-navigator",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "test:browser": "npm run build && playwright test",
+    "check": "node --check src/app.js && node --check src/worker.js && node --check src/core/cube.js && node --check src/uxp/main.js && node --check src/adapters/premiere.js",
+    "build": "node scripts/build.mjs",
+    "dev:uxp": "node scripts/build.mjs --watch",
+    "package": "npm run build && python3 scripts/package.py",
+    "install:local": "npm run package && node scripts/install-local.mjs",
+    "reload:local": "npm run package && node scripts/install-local.mjs --reload"
+  },
+  "devDependencies": {
+    "@adobe/spectrum-css-workflow-icons": "1.7.0",
+    "@playwright/test": "^1.65.0",
+    "esbuild": "^0.28.2"
+  },
+  "dependencies": {
+    "fast-png": "^8.0.0",
+    "text-encoding": "^0.7.0"
+  }
+}
