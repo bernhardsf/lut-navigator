@@ -225,6 +225,9 @@ export const catalogs={ja,es:{
 
 // Compact prototype controls, pending native-layout review.
 const prototypeCopy={
+ 'Intensity':['強度','Intensidad','Intensität'],
+ 'Creative intensity':['クリエイティブ LUT の強度','Intensidad creativa','Creative-Intensität'],
+ 'Preview only. Set the intensity separately in Lumetri.':['プレビューのみです。Lumetri で強度を別途設定してください。','Solo vista previa. Ajusta la intensidad por separado en Lumetri.','Nur Vorschau. Die Intensität separat in Lumetri einstellen.'],
  'All':['すべて','Todas','Alle'],
  'No LUT / Original':['LUT なし / 元の画像','Sin LUT / Original','Keine LUT / Original'],
  'Clear this stage; keep the other stage.':['この段階の LUT を解除します。もう一方の段階は保持されます。','Borra esta etapa; conserva la otra.','Diese Stufe zurücksetzen; die andere Stufe bleibt erhalten.'],

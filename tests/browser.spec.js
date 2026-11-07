@@ -135,3 +135,23 @@ test('header details and button geometry remain consistent across states',async(
  await expect(page.locator('.app-logo')).toHaveJSProperty('complete',true);
  expect(await page.locator('.app-logo').evaluate(el=>el.naturalWidth)).toBeGreaterThan(0);
 });
+
+test('prototype creative intensity changes only the chosen preview and survives selection changes',async({page})=>{
+ await page.goto('/');await page.locator('#render-all').check();
+ await expect.poll(()=>page.locator('#grid canvas').evaluateAll(cs=>cs.every(c=>c.getContext('2d').getImageData(0,0,1,1).data[3]===255))).toBe(true);
+ await page.getByRole('button',{name:'Preview Cool air',exact:true}).click();
+ const slider=page.getByRole('slider',{name:'Creative intensity',exact:true});await expect(slider).toHaveValue('100');
+ const selected=page.locator('.card.selected canvas'),pixels=()=>selected.evaluate(c=>c.toDataURL());const full=await pixels();
+ const original=await page.locator('.card').first().locator('canvas').evaluate(c=>c.toDataURL());
+ await page.evaluate(()=>{window.unaffected=[...document.querySelectorAll('.card:not(.selected) canvas')].map(node=>({node,pixels:node.toDataURL(),job:node.dataset.job}));});
+ await slider.fill('0');await expect.poll(pixels).toBe(original);
+ expect(await page.evaluate(()=>window.unaffected.every(({node,pixels,job})=>node.isConnected&&node.toDataURL()===pixels&&node.dataset.job===job))).toBe(true);
+ await slider.fill('50');await expect.poll(pixels).not.toBe(full);await expect.poll(pixels).not.toBe(original);
+ await expect(page.locator('.intensity-value')).toHaveText('50%');
+ await page.getByRole('button',{name:'Preview Amber afternoon',exact:true}).click();await expect(slider).toHaveValue('100');
+ await page.getByRole('button',{name:'Preview Cool air',exact:true}).click();await expect(slider).toHaveValue('50');
+ await page.locator('[data-lut-role=technical]').click();await expect(page.locator('.card-strength')).toHaveCount(0);
+ await page.locator('[data-lut-role=creative]').click();await expect(slider).toHaveValue('50');
+ await page.locator('#language').selectOption('de');await expect(page.getByRole('slider',{name:'Creative-Intensität'})).toHaveValue('50');
+ await expect(page.locator('#original [data-icon=Switch]')).toHaveCount(1);
+});

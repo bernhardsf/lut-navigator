@@ -11,3 +11,13 @@ test('reject invalid, mixed, oversized, nonfinite and incomplete tables',()=>{fo
 test('conversion precedes creative look, float intermediate values, alpha preserved',()=>{const gain=parseCube(makeCube('gain',rgb=>rgb.map(x=>x*2),2));const invert=parseCube(makeCube('invert',rgb=>rgb.map(x=>1-x),2));const input=new Uint8ClampedArray([64,32,16,123]);assert.deepEqual(Array.from(renderPixels(input,[gain,invert])),[127,191,223,123]);assert.deepEqual(Array.from(input),[64,32,16,123]);assert.deepEqual(Array.from(renderPixels(input,[])),Array.from(input));});
 test('search includes tags; recent order and favorite filter',()=>{const items=[{name:'A',tags:['warm'],favorite:true,usedAt:2},{name:'B',tags:[],favorite:false,usedAt:5}];assert.equal(filterLibrary(items,{query:'WARM'})[0].name,'A');assert.equal(filterLibrary(items,{filter:'favorites'}).length,1);assert.equal(filterLibrary(items,{filter:'recent'})[0].name,'B');});
 test('diagnostics whitelist excludes paths and raw messages',()=>{const report=diagnosticReport({count:2,errors:1,path:'/Users/private',message:'secret'});assert.ok(!JSON.stringify(report).includes('private'));assert.equal(report.capabilities.premiereConnected,false);});
+
+test('creative intensity blends after technical conversion and preserves alpha',()=>{
+ const technical=parseCube(makeCube('gain',rgb=>rgb.map(v=>v*2),2));
+ const creative=parseCube(makeCube('invert',rgb=>rgb.map(v=>1-v),2));
+ const input=new Uint8ClampedArray([64,32,16,123]);
+ assert.deepEqual([...renderPixels(input,[technical,{lut:creative,amount:0}])],[128,64,32,123]);
+ assert.deepEqual([...renderPixels(input,[technical,{lut:creative,amount:.5}])],[128,128,128,123]);
+ assert.deepEqual([...renderPixels(input,[technical,{lut:creative,amount:1}])],[127,191,223,123]);
+ for(const amount of [NaN,-1,2,Infinity])assert.throws(()=>renderPixels(input,[{lut:creative,amount}]));
+});

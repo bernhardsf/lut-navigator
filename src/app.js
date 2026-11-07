@@ -13,7 +13,7 @@ let role='creative',renderAll=false;
 try{renderAll=localStorage.getItem('lut-navigator:render-all')==='true';}catch{}
 let items=[], filter='all', selected='', locked=true, original=false, errors=0, sourceVersion=0, sequence=0, active=null, jobs=[], reference, observer;
 const worker=new Worker(new URL('./worker.js',import.meta.url),{type:'module'});
-const cache=new Map();
+const cache=new Map();let rerenderThumbnail=()=>{};
 const prototype=setupPanelLayout();
 const panel=bindPanelControls({redraw:()=>{if(reference){drawGrid();updatePreview();}}});
 setControl($('diagnostics'),'Copy','Copy diagnostics');
@@ -26,14 +26,29 @@ function pump(){if(active||!jobs.length)return;active=jobs.shift();worker.postMe
 worker.onmessage=({data})=>{const job=active;active=null;if(job&&job.id===data.id){if(data.error)status('Preview failed.');else{cache.set(job.key,data.pixels);if(cache.size>80)cache.delete(cache.keys().next().value);if(job.version===sourceVersion && job.canvas.isConnected && job.canvas.dataset.job===String(job.id))paint(job.canvas,data.pixels,job.w,job.h);}}pump();};
 worker.onerror=()=>{active=null;jobs=[];status('Preview worker failed. Reload the app to restart it.');};
 function enqueue(canvas,stages,key,pixels,w,h,priority=false){const id=++sequence;canvas.dataset.job=String(id);if(cache.has(key)){paint(canvas,cache.get(key),w,h);return;}const job={id,canvas,stages,key,pixels,w,h,version:sourceVersion};jobs=jobs.filter(j=>j.canvas!==canvas && j.canvas.isConnected);priority?jobs.unshift(job):jobs.push(job);pump();}
-function stages(){return [$('technical').value,$('creative').value].map(id=>items.find(x=>x.id===id)?.lut).filter(Boolean);}
-function updatePreview(){const canvas=$('reference');if(original){canvas.dataset.job='original';paint(canvas,reference.data,reference.width,reference.height);}else enqueue(canvas,stages(),`main:${sourceVersion}:${$('technical').value}:${$('creative').value}`,reference.data,reference.width,reference.height,true);message($('preview-label'),original?'Original':stages().length?'Preview only · Conversion → Look':'Original');}
+function creativeStage(item){return item?{lut:item.lut,amount:item.strength??1}:null;}
+function stages(){return [items.find(x=>x.id===$('technical').value)?.lut,creativeStage(items.find(x=>x.id===$('creative').value))].filter(Boolean);}
+function updatePreview(){const canvas=$('reference');if(original){canvas.dataset.job='original';paint(canvas,reference.data,reference.width,reference.height);}else enqueue(canvas,stages(),`main:${sourceVersion}:${$('technical').value}:${$('creative').value}:${items.find(x=>x.id===$('creative').value)?.strength??1}`,reference.data,reference.width,reference.height,true);message($('preview-label'),original?'Original':stages().length?'Preview only · Conversion → Look':'Original');}
 function setReference(frame){reference=frame;sourceVersion++;jobs=[];cache.clear();updatePreview();drawGrid();}
 function demoFrame(phase=0){const canvas=document.createElement('canvas');canvas.width=640;canvas.height=320;const c=canvas.getContext('2d');const sky=c.createLinearGradient(0,0,0,320);sky.addColorStop(0,'#466f85');sky.addColorStop(.58,'#e6c392');sky.addColorStop(1,'#a5b8a7');c.fillStyle=sky;c.fillRect(0,0,640,320);c.fillStyle='#f6de9f';c.beginPath();c.arc(460+phase*15,78,27,0,Math.PI*2);c.fill();for(let layer=0;layer<4;layer++){c.fillStyle=['#859a98','#657e7e','#395b5a','#203d39'][layer];c.beginPath();c.moveTo(0,320);for(let x=0;x<=640;x+=8)c.lineTo(x,140+layer*38-35*Math.sin(x/87+layer*2)-18*Math.cos(x/39+layer));c.lineTo(640,320);c.fill();}return c.getImageData(0,0,640,320);}
-async function add(text,name){const lut=parseCube(text);const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));const id=Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('');if(items.some(x=>x.id===id))return false;const m=metadata[id]||{};items.push({id,name,lut,favorite:m.favorite===true,tags:Array.isArray(m.tags)?m.tags.filter(x=>typeof x==='string'):[],usedAt:Number(m.usedAt)||0});return true;}
-function record(item){metadata[item.id]={favorite:item.favorite,tags:item.tags,usedAt:item.usedAt};save();}
+async function add(text,name){const lut=parseCube(text);const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));const id=Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('');if(items.some(x=>x.id===id))return false;const m=metadata[id]||{};items.push({id,name,lut,favorite:m.favorite===true,tags:Array.isArray(m.tags)?m.tags.filter(x=>typeof x==='string'):[],usedAt:Number(m.usedAt)||0,strength:Number.isFinite(m.strength)?Math.max(0,Math.min(1,m.strength)):1});return true;}
+function record(item){metadata[item.id]={favorite:item.favorite,tags:item.tags,usedAt:item.usedAt,strength:item.strength};save();}
 function options(){for(const role of ['technical','creative']){const select=$(role),previous=select.value;while(select.options.length>1)select.remove(1);for(const item of items){const option=document.createElement('option');option.value=item.id;option.textContent=item.name;select.append(option);}select.value=previous;}}
-function paintSelection(){prototype.render(role,r=>items.find(item=>item.id===$(r).value));markSelection($('grid'),selected);}
+function paintSelection(){prototype.render(role,r=>items.find(item=>item.id===$(r).value));markSelection($('grid'),selected);syncIntensity();}
+// Prototype-only control: keep native Lumetri intensity manual until the design is approved.
+function syncIntensity(){
+ document.querySelectorAll('.card-strength').forEach(control=>control.remove());
+ if(role!=='creative'||!selected)return;
+ const item=items.find(x=>x.id===selected),card=Array.from($('grid').children).find(card=>card.dataset.lutId===selected);
+ if(!item||!card)return;
+ const control=document.createElement('label');control.className='card-strength';
+ const caption=document.createElement('span');message(caption,'Intensity');
+ const slider=document.createElement('input');slider.type='range';slider.min='0';slider.max='100';slider.step='1';slider.value=String(Math.round((item.strength??1)*100));slider.setAttribute('aria-label',t('Creative intensity'));slider.title=t('Preview only. Set the intensity separately in Lumetri.');
+ const value=document.createElement('span');value.className='intensity-value';value.textContent=`${slider.value}%`;
+ slider.oninput=()=>{item.strength=Number(slider.value)/100;value.textContent=`${slider.value}%`;updatePreview();rerenderThumbnail(item.id);};
+ slider.onchange=()=>record(item);
+ control.append(caption,slider,value);card.appendChild(control);
+}
 function choose(item){selected=item?.id||'';$(role).value=selected;if(item){item.usedAt=Date.now();record(item);}$('selection').hidden=!item;$('selection-name').textContent=item?.name||'';$('tags').value=item?.tags.join(', ')||'';$('lumetri-guide').hidden=true;updatePreview();paintSelection();status(item?'Preview only · This LUT has not been applied in Premiere.':'Preview selection cleared. The project is unchanged.');}
 function drawGrid(){if(!reference)return;prototype.render(role,r=>items.find(item=>item.id===$(r).value));observer?.disconnect();jobs=jobs.filter(j=>j.canvas===$('reference'));const grid=$('grid');grid.replaceChildren();const visible=filterLibrary(items,{query:$('search').value,filter});$('count').textContent=items.length;$('visible-count').textContent=visible.length;$('empty-state').hidden=!!visible.length;$('empty-folder').hidden=items.length>0;message($('empty'),items.length?'No matching LUTs.':'Choose a LUT folder to browse your looks.');
 const small=document.createElement('canvas');const scale=Math.min(480/reference.width,320/reference.height,1);small.width=Math.max(1,Math.round(reference.width*scale));small.height=Math.max(1,Math.round(reference.height*scale));const full=document.createElement('canvas');paint(full,reference.data,reference.width,reference.height);small.getContext('2d').drawImage(full,0,0,small.width,small.height);const pixels=small.getContext('2d').getImageData(0,0,small.width,small.height).data;
@@ -43,9 +58,10 @@ function schedule(canvas,priority=false){
  if(canvas.dataset.job){if(priority){const index=jobs.findIndex(job=>job.canvas===canvas);if(index>=0)jobs.unshift(...jobs.splice(index,1));}return;}
  const item=items.find(x=>x.id===canvas.dataset.item);
  const technical=items.find(x=>x.id===$('technical').value),creative=items.find(x=>x.id===$('creative').value);
- const candidateStages=role==='technical'?[item?.lut,creative?.lut]:[technical?.lut,item?.lut];
- enqueue(canvas,original?[]:candidateStages.filter(Boolean),`thumb:${sourceVersion}:${role}:${(role==='technical'?creative:technical)?.id||''}:${item?.id||'original'}:${original}`,pixels,small.width,small.height,priority);
+ const candidateStages=role==='technical'?[item?.lut,creativeStage(creative)]:[technical?.lut,creativeStage(item)];
+ enqueue(canvas,original?[]:candidateStages.filter(Boolean),`thumb:${sourceVersion}:${role}:${(role==='technical'?creative:technical)?.id||''}:${item?.id||'original'}:${(role==='technical'?creative:item)?.strength??1}:${original}`,pixels,small.width,small.height,priority);
 }
+rerenderThumbnail=id=>{const canvas=Array.from($('grid').querySelectorAll('canvas')).find(canvas=>canvas.dataset.item===id);if(canvas){delete canvas.dataset.job;schedule(canvas,true);}};
 observer=new IntersectionObserver(entries=>{for(const entry of entries){
  const canvas=entry.target;
  if(entry.isIntersecting)schedule(canvas,true);

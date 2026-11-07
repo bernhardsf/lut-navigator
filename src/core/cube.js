@@ -55,9 +55,18 @@ export function sample(lut, rgb) {
 }
 export function renderPixels(pixels, stages) {
   const output = new Uint8ClampedArray(pixels);
+  const pipeline=stages.filter(Boolean).map(stage=>{
+    const lut=stage.lut||stage,amount=stage.amount??1;
+    if(!Number.isFinite(amount)||amount<0||amount>1)throw Error('Preview intensity must be between 0 and 1');
+    return {lut,amount};
+  });
   for (let i=0;i<pixels.length;i+=4) {
     let color=[pixels[i]/255,pixels[i+1]/255,pixels[i+2]/255];
-    for (const lut of stages) if(lut) color=sample(lut,color);
+    for (const {lut,amount} of pipeline) {
+      if(amount===0)continue;
+      const graded=sample(lut,color);
+      color=amount===1?graded:color.map((value,c)=>value+(graded[c]-value)*amount);
+    }
     for(let c=0;c<3;c++) output[i+c]=Math.round(color[c]*255);
   }
   return output;
