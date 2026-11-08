@@ -247,3 +247,22 @@ const prototypeCopy={
  'Preview selection cleared. The project is unchanged.':['プレビューの選択を解除しました。プロジェクトは変更していません。','Selección de vista previa borrada. El proyecto no ha cambiado.','Vorschauauswahl entfernt. Das Projekt ist unverändert.']
 };
 for(const [source,values] of Object.entries(prototypeCopy))for(const [index,locale] of ['ja','es','de'].entries())catalogs[locale][source]=values[index];
+
+// Optional native helper controls. Diagnostic reasons retain the helper's English text.
+const helperCopy={
+ 'Check the current Look in Lumetri before choosing another file.':['別のファイルを選ぶ前に、Lumetri の現在のルックを確認してください。','Comprueba el Look actual en Lumetri antes de elegir otro archivo.','Vor der Auswahl einer anderen Datei den aktuellen Look in Lumetri prüfen.'],
+ 'Connect Lumetri helper':['Lumetri ヘルパーに接続','Conectar asistente de Lumetri','Lumetri-Helfer verbinden'],
+ 'Disconnect Lumetri helper':['Lumetri ヘルパーを切断','Desconectar asistente de Lumetri','Lumetri-Helfer trennen'],
+ 'Cancel LUT selection':['LUT 選択を中止','Cancelar selección de LUT','LUT-Auswahl abbrechen'],
+ 'Wait for Lumetri to finish the current selection.':['Lumetri の選択処理が完了するまでお待ちください。','Espera a que Lumetri termine la selección actual.','Warten, bis Lumetri die aktuelle Auswahl abgeschlossen hat.'],
+ 'Selecting Creative Look in Lumetri…':['Lumetri でクリエイティブルックを選択中…','Seleccionando Look creativo en Lumetri…','Creative Look in Lumetri wird ausgewählt…'],
+ 'Lumetri Creative Look: {name}':['Lumetri クリエイティブルック: {name}','Look creativo de Lumetri: {name}','Lumetri Creative Look: {name}'],
+ 'Lumetri selection stopped: {reason}':['Lumetri の選択を停止しました: {reason}','Selección de Lumetri detenida: {reason}','Lumetri-Auswahl gestoppt: {reason}'],
+ 'Helper disconnected. Thumbnail clicks preview only.':['ヘルパーを切断しました。サムネイルのクリックはプレビューのみです。','Asistente desconectado. Los clics solo cambian la vista previa.','Helfer getrennt. Klicks auf Vorschaubilder ändern nur die Vorschau.'],
+ 'Wait for a reference frame before connecting the helper.':['参照フレームの表示後にヘルパーを接続してください。','Espera a tener un fotograma de referencia antes de conectar el asistente.','Vor dem Verbinden auf einen Referenzframe warten.'],
+ 'Creative clicks now select installed LUTs in Lumetri. Reference frame locked.':['クリエイティブのクリックでインストール済み LUT を Lumetri に適用します。参照フレームを固定しました。','Los clics en Creativa seleccionan LUT instaladas en Lumetri. Fotograma de referencia bloqueado.','Creative-Klicks wählen jetzt installierte LUTs in Lumetri. Referenzframe fixiert.'],
+ 'Lumetri helper unavailable: {reason}':['Lumetri ヘルパーを利用できません: {reason}','Asistente de Lumetri no disponible: {reason}','Lumetri-Helfer nicht verfügbar: {reason}'],
+ 'Cancelling LUT selection. Check the current Look in Lumetri.':['LUT 選択を中止しています。Lumetri の現在のルックを確認してください。','Cancelando selección de LUT. Comprueba el Look actual en Lumetri.','LUT-Auswahl wird abgebrochen. Aktuellen Look in Lumetri prüfen.'],
+ 'Experimental · macOS, English Premiere Beta 27, Creative Look only. Select one clip with one Lumetri effect. Choose the running helper’s bridge folder to enable applying thumbnail clicks. Premiere will come to the front.':['実験機能 · macOS、英語版 Premiere Beta 27、クリエイティブルックのみ。Lumetri エフェクトが1つあるクリップを1つ選択してください。実行中のヘルパーの bridge フォルダーを選ぶと、サムネイルから適用できます。Premiere が前面に表示されます。','Experimental · macOS, Premiere Beta 27 en inglés, solo Look creativo. Selecciona un clip con un efecto Lumetri. Elige la carpeta bridge del asistente en ejecución para aplicar LUT al hacer clic. Premiere pasará al primer plano.','Experimentell · macOS, Premiere Beta 27 auf Englisch, nur Creative Look. Einen Clip mit einem Lumetri-Effekt auswählen. Den bridge-Ordner des laufenden Helfers wählen, um LUTs per Klick anzuwenden. Premiere wird in den Vordergrund geholt.']
+};
+for(const [source,values] of Object.entries(helperCopy))for(const [index,locale] of ['ja','es','de'].entries())catalogs[locale][source]=values[index];
