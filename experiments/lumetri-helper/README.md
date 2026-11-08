@@ -1,15 +1,18 @@
 # Native Lumetri helper experiment
 
-Status: **read-only native helper built; host loading not yet verified**. Compiled
-against Adobe's official Premiere Pro 27.0 C++ SDK (October 2026) on Apple Silicon.
-Premiere Beta 27.1 did not list it after restarting with either user-level plugin
-folder spelling (`Plugins` or `Plug-ins`). System-wide installation is the next
-diagnostic step, not a confirmed fix. Do not commit Adobe SDK files or binaries.
+Status: **native loading and read-only Lumetri access verified** on November 7,
+2026 in Premiere Beta 27.1 on Apple Silicon. Compiled against Adobe's official
+Premiere Pro 27.0 C++ SDK (October 2026). System installation at
+`/Library/Application Support/Adobe/Common/Plug-ins/ControlSurface/` followed by
+a restart and adding the device in Preferences succeeded. Neither user-level
+folder spelling (`Plugins` or `Plug-ins`) was discovered in this test. Do not
+commit Adobe SDK files or binaries.
 
 The proposed helper controls Premiere's own Lumetri effect. It does not provide a
 new rendering effect. The research lead is `ControlSurfaceHostLumetriSuite`, whose
 menu API cycles entries rather than accepting an arbitrary LUT path; this is now
-confirmed in Adobe's SDK headers. Runtime behavior remains unverified.
+confirmed in Adobe's SDK headers. **Mutation and grade persistence remain
+unverified; this probe has no mutation commands.**
 See [research](../../docs/LUMETRI_RESEARCH.md).
 
 ## Build the read-only probe (macOS arm64)
@@ -30,8 +33,8 @@ as the respective lifecycle stages are reached. Menu values can contain LUT name
 keep these reports local.
 
 The SDK [installation guide](https://ppro-plugins.docsforadobe.dev/intro/plugin-installation/)
-documents a shared ControlSurface directory. Local discovery tests are still in
-progress. Once Premiere discovers the bundle, add **LUT Navigator Probe (read-only)**
+documents a shared ControlSurface directory. The system `Plug-ins` path above
+worked in the tested host. After restarting Premiere, add **LUT Navigator Probe (read-only)**
 in Settings → Control Surface. Remove that entry and the installed bundle to undo
 the installation. A bundle appearing in the list is not evidence of LUT application.
 
@@ -85,3 +88,14 @@ record project/clip/instance identity separately.
 Only integrate into the panel after these checks pass. A passing pixel comparison
 alone does not establish targeting, undo behavior, arbitrary-file support, or
 portability. Keep the shipped preview/manual workflow unchanged during this probe.
+
+## Verified host result
+
+- The probe appears in Premiere's Control Surface device list.
+- SDK entry and startup succeeded; opening the disposable `Helper-Probe.prproj`
+  established a Lumetri connection (status 0).
+- Read-only enumeration returned 16 menus and 66 parameters.
+- `Lumetri.Basic.InputLUT` and `Lumetri.Creative.Look` both returned `None`
+  successfully in the ungraded test.
+- No automatic LUT selection, pixel-change test, undo test, or persistence test
+  has been performed with this helper yet.
