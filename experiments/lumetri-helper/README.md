@@ -1,101 +1,133 @@
 # Native Lumetri helper experiment
 
-Status: **native loading and read-only Lumetri access verified** on November 7,
-2026 in Premiere Beta 27.1 on Apple Silicon. Compiled against Adobe's official
-Premiere Pro 27.0 C++ SDK (October 2026). System installation at
-`/Library/Application Support/Adobe/Common/Plug-ins/ControlSurface/` followed by
-a restart and adding the device in Preferences succeeded. Neither user-level
-folder spelling (`Plugins` or `Plug-ins`) was discovered in this test. Do not
-commit Adobe SDK files or binaries.
+**Result: Creative LUT application failed** on November 7, 2026, in Premiere Beta
+27.1.0 on macOS 15.7.5 / Apple Silicon. Native loading and menu access work, but
+changing the LUT menu does not load the corresponding grade in this tested workflow.
+This is not part of the shipped extension. The installed probe was restored to
+read-only after testing. See [research](../../docs/LUMETRI_RESEARCH.md).
 
-The proposed helper controls Premiere's own Lumetri effect. It does not provide a
-new rendering effect. The research lead is `ControlSurfaceHostLumetriSuite`, whose
-menu API cycles entries rather than accepting an arbitrary LUT path; this is now
-confirmed in Adobe's SDK headers. **Mutation and grade persistence remain
-unverified; this probe has no mutation commands.**
-See [research](../../docs/LUMETRI_RESEARCH.md).
+## Observed results
 
-## Build the read-only probe (macOS arm64)
+The disposable `Helper-Probe.prproj` contains one original RGB image, a five-second
+384×256 / 25 fps sequence named `Helper probe RGB`, and one native `AE.ADBE Lumetri`
+effect (three components including Motion and Opacity). All captures use frame zero
+at 384×256 with unchanged sequence color settings. No personal media is needed.
 
-Download the official SDK through Adobe Developer Console, then run:
+| Test | Observed result |
+| --- | --- |
+| Connect and enumerate | Success: 16 menus, 66 parameters |
+| Discover installed synthetic Creative LUTs | Both unique filenames appeared in the menu |
+| Native Browse → A-Invert | Visible inversion; mean RGB difference from baseline 138.5556 / max 255 |
+| Native Browse → B-SwapRedBlue | Visible channel swap; mean difference 59.9167 / max 223 |
+| Helper selects A or B on a fresh effect | Status 0 and correct label, but pixels exactly equal baseline |
+| Helper changes A → B after manually loading A | Label changes, pixels still exactly match manual A |
+| Helper resets after manually loading A | Menu resets to None, pixels still match A |
+| Explicit `SetMode(Creative)` before commands | Status 0, resulting mode 2; no improvement |
+| Save and fully restart Premiere with manual A | Reopened pixels exactly match manual A |
+| Save and fully restart with helper-selected B on a fresh effect | Ready-media capture exactly matches baseline; differs from manual B by mean 59.9167 / max 223 |
+| Restored read-only build | Snapshot reports read-only; test panel refuses mutation requests |
+
+The comparator therefore exits **1**, with `pass: false`. One immediate reopening
+capture contained **Media pending** and was discarded, then recaptured and inspected
+once the RGB media was ready. Alpha is excluded from comparisons.
+
+This is a failure of the tested Creative menu path, not proof that every native API
+or Premiere version fails. Basic Input LUT application, intensity, undo/redo,
+multiple clips, duplicate names, full video export and rendering with the helper
+absent remain unverified. Stop broader acceptance testing until LUT loading works.
+
+## Build and install
+
+Download Adobe's official Premiere Pro C++ SDK separately. This probe was compiled
+against version 27.0 (October 2026). Do not commit SDK headers or binaries.
 
 ```sh
 node experiments/lumetri-helper/build.mjs '/path/to/Premiere Pro 27.0 C++ SDK'
 ```
 
-Requires Xcode command-line tools. The build uses external SDK headers and creates
-an ad-hoc signed `NavigatorLumetriProbe.bundle` in `.local/lumetri-helper/`. It
-embeds that local output path for diagnostic reports; this is a development build,
-not a distributable installer. It has no mutation commands, network listener, or
-panel integration. On connection it queries Lumetri menus and parameters every two
-seconds, writing `entry.json`, `startup.json`, `connection.json`, and `snapshot.json`
-as the respective lifecycle stages are reached. Menu values can contain LUT names;
-keep these reports local.
+Requires Xcode command-line tools and Node 22+. The default build is **read-only**.
+It creates an ad-hoc signed arm64 bundle and a disposable UXP test panel under
+ignored `.local/lumetri-helper/`. Diagnostic and test paths are compiled/generated
+for this checkout; this is not a distributable installer.
 
-The SDK [installation guide](https://ppro-plugins.docsforadobe.dev/intro/plugin-installation/)
-documents a shared ControlSurface directory. The system `Plug-ins` path above
-worked in the tested host. After restarting Premiere, add **LUT Navigator Probe (read-only)**
-in Settings → Control Surface. Remove that entry and the installed bundle to undo
-the installation. A bundle appearing in the list is not evidence of LUT application.
+Install `NavigatorLumetriProbe.bundle` in
+`/Library/Application Support/Adobe/Common/Plug-ins/ControlSurface/`, restart
+Premiere, then add **LUT Navigator Probe (read-only)** in Settings → Control Surface.
+That system path was discovered in this host; neither tested user-level spelling
+(`Plugins` or `Plug-ins`) was. Quit Premiere before replacing a loaded bundle.
+Remove the device entry and installed bundle to undo the installation.
 
-## Prepare fixtures
+The probe writes `entry.json`, `startup.json`, `connection.json`, and `snapshot.json`
+as lifecycle stages occur, then polls every two seconds. Reports can contain LUT
+names and must stay local. There is no network listener.
 
-From the repository root:
+## Reproduce the bounded mutation test
 
-```sh
-node experiments/lumetri-helper/fixtures.mjs
-```
+1. Generate original fixtures:
 
-This creates an original RGB test image, an identity LUT, an inversion LUT, and a
-red/blue swap LUT in ignored `.local/lumetri-helper/`. No personal media or third-party
-LUTs are needed. Create a **disposable** Premiere project there, import the image,
-and wait until media is ready before capturing anything.
+   ```sh
+   node experiments/lumetri-helper/fixtures.mjs
+   ```
 
-## Probe sequence
+2. Copy `A-Invert.cube` and `B-SwapRedBlue.cube` to the user Creative LUT folder,
+   named `Navigator-Probe-A-Invert.cube` and `Navigator-Probe-B-SwapRedBlue.cube`.
+   On macOS that folder is `~/Library/Application Support/Adobe/Common/LUTs/Creative/`.
+   Restart after adding them. Do not change files inside Premiere's app bundle.
+   The four temporary fixture copies used in Creative/Technical folders during
+   this experiment were removed afterward; originals remain in `.local`.
+3. Explicitly build with `--enable-mutations`, install it while Premiere is closed,
+   and restart. This build labels itself **LUT Navigator Probe (experimental)**.
+4. Load `.local/lumetri-helper/test-panel/manifest.json` with UXP Developer Tools.
+   This development panel requests full filesystem access solely for the local
+   experiment. Create the disposable project, or open it if it already exists.
+   The create action refuses to overwrite an existing Premiere project.
+5. Wait until the original RGB image is visible, then capture `baseline.png`.
+   Use native Browse to apply the exact A or B fixture at 100%, and capture
+   `manual.png`. Inspect the image; a dropdown label is insufficient.
+6. Restore a genuinely ungraded effect before the automatic test. **The helper's
+   Reset command did not clear the loaded grade.** In our test we removed the
+   disposable Lumetri component and appended a new one through UXP, then verified
+   its capture exactly matched the baseline.
+7. Use the test panel's stage, relative menu step and expected-current-label fields
+   to select the installed fixture. Indices depend on the local LUT library; do
+   not hardcode the tested machine's offsets. Inspect `result.json` and capture
+   `automatic.png`. A status of zero only confirms the API call returned success.
+8. Save, close/reopen or fully restart Premiere, wait for media readiness, and
+   capture `reopened.png`. The panel's reopen action actually saves and closes the
+   project before reopening; a full app restart is a separate check.
 
-1. Build the official SDK's smallest ControlSurface sample. First add read-only
-   reporting of host version, Lumetri menus, entries, and parameter identifiers.
-   Verify how the surface targets a clip and a particular Lumetri instance.
-2. Establish a native Browse control: capture the ungraded sequence frame as
-   `baseline.png`, then manually apply A-Invert at 100% in Creative and capture
-   `manual.png`. Keep frame, color management, and export settings identical.
-3. Reset the disposable clip to its baseline. Use the helper to select that same
-   LUT and capture `automatic.png`. Do not count successful calls or menu labels as
-   evidence of application. If custom files cannot be discovered in the menu,
-   record that limitation before attempting any registration workaround.
-4. Save, close, reopen the project, wait for media readiness, and capture
-   `reopened.png`. Compare decoded image pixels:
+   ```sh
+   node experiments/lumetri-helper/compare.mjs \
+     .local/lumetri-helper/baseline.png \
+     .local/lumetri-helper/manual.png \
+     .local/lumetri-helper/automatic.png \
+     .local/lumetri-helper/reopened.png
+   ```
 
-```sh
-node experiments/lumetri-helper/compare.mjs \
-  .local/lumetri-helper/baseline.png \
-  .local/lumetri-helper/manual.png \
-  .local/lumetri-helper/automatic.png \
-  .local/lumetri-helper/reopened.png
-```
+9. Restore the default read-only build, remove any pending command/attestation and
+   remove only your authored test LUT copies from the shared LUT folders.
 
-The comparator requires a visible manual control change and a close match to that
-control before and after reopening. It ignores alpha, rejects mismatched dimensions
-or non-8-bit RGB captures, and exits nonzero on failure. It cannot identify a media
-pending slate or prove the correct clip was targeted: inspect each capture and
-record project/clip/instance identity separately.
+The comparator requires a substantial manual control change and a close match to
+that control before and after reopening. It rejects differing dimensions and
+non-8-bit RGB/RGBA inputs. It cannot detect Media pending or a wrong clip: inspect
+captures and verify the project, source, sequence and effect separately.
 
-5. Repeat for B-SwapRedBlue and verify A is replaced rather than stacked. Test None,
-   Basic Correction Input LUT, independent Creative intensity, undo/redo, existing
-   corrections, multiple selected clips, and duplicate LUT names. Verify a short
-   export and a restart with the helper disabled.
+## Command restrictions and limitations
 
-Only integrate into the panel after these checks pass. A passing pixel comparison
-alone does not establish targeting, undo behavior, arbitrary-file support, or
-portability. Keep the shipped preview/manual workflow unchanged during this probe.
+Only `step` and `reset` for the two allowlisted Lumetri LUT menus are accepted.
+Integer menu deltas are bounded to ±500. Commands expire within five seconds,
+are consumed before execution, and support an expected-current-label precondition.
+The test panel checks the exact project/sequence/source, one selected test clip,
+and exactly one native Lumetri effect, then writes a matching short-lived
+attestation. Requests are never automatically retried.
 
-## Verified host result
+The native project-path suite was available but returned an empty string in the
+ControlSurface callback. Suite availability is **not** proof of target identity.
+The UXP attestation bounds this supervised disposable experiment; it does not
+eliminate a project/selection switch race or provide production authentication.
+The fixed file transport can also time out on a partial write. Do not use this
+harness on real editing projects or ship it as an application bridge.
 
-- The probe appears in Premiere's Control Surface device list.
-- SDK entry and startup succeeded; opening the disposable `Helper-Probe.prproj`
-  established a Lumetri connection (status 0).
-- Read-only enumeration returned 16 menus and 66 parameters.
-- `Lumetri.Basic.InputLUT` and `Lumetri.Creative.Look` both returned `None`
-  successfully in the ungraded test.
-- No automatic LUT selection, pixel-change test, undo test, or persistence test
-  has been performed with this helper yet.
+The default compiled build does not process commands at all. The SDK menu API
+accepts relative steps, not arbitrary file paths; no file-loader capability was
+established. A successful menu readback must never be surfaced as “Applied.”

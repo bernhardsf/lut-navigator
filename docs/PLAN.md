@@ -2,7 +2,7 @@
 
 **Product:** an Adobe Premiere Pro UXP panel. The customized existing panel is the approved visual reference (see DESIGN_REFERENCE.md). The browser exists only as a test harness; no standalone dashboard redesign.
 
-**Application research (2026-11-07):** [Automatic Lumetri application](LUMETRI_RESEARCH.md) records current API evidence, conflicting preset reports, the limitations of our earlier probe, and the next experiments. Prioritize a native Lumetri control-surface helper and configured-component transfer before choosing a replacement rendering effect. These are unverified candidates; the shipped panel still provides previews and manual Browse guidance.
+**Application research (2026-11-07):** The [native helper test](LUMETRI_RESEARCH.md#local-test-result--2026-11-07) failed: Creative menu changes returned success but did not change rendered output, including after save/reopen. The installed helper is read-only again. Do not expose this route as Apply. Configured-component transfer and native Browse automation remain unverified next candidates; the shipped panel still provides previews and manual Browse guidance.
 
 ## Accepted product decisions
 

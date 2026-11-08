@@ -1,10 +1,10 @@
 # Automatic Lumetri LUT application: research
 
-Research date: 2026-11-07. This is an evidence review and experiment plan, not a shipped application feature or a new host-validation result.
+Research date: 2026-11-07. Includes a local native-helper validation on Premiere Beta 27.1.0. This is not a shipped application feature.
 
 ## Decision
 
-Do not commit to a replacement rendering effect yet. Investigate a small native control-surface helper that operates Adobe's own Lumetri menus, then test preservation of an already configured Lumetri component. Keep UI automation as a separate fallback.
+The native control-surface menu route failed its rendered-output test on Premiere Beta 27.1.0. Do not integrate it as Apply. Next candidates are preserving a manually configured Lumetri component and automating native Browse; neither is validated as a product workflow. An independent rendering effect remains a separate option.
 
 There is no verified arbitrary-file-to-Lumetri setter in our application. That is narrower than saying automatic Lumetri application is impossible. Adding the Lumetri effect, assigning a LUT to it, and preserving that LUT through export/save/reopen are separate capabilities.
 
@@ -14,12 +14,45 @@ There is no verified arbitrary-file-to-Lumetri setter in our application. That i
 | --- | --- | --- |
 | UXP effect creation and numeric parameters | Official factory, component-chain and parameter APIs | Available building blocks; not proof of LUT loading |
 | Direct path or menu-index setter | Historical success claims conflict with newer rendered-frame failures | Low confidence; do not expose as Apply |
-| Native Lumetri control-surface helper | Menu-control interface described by an integration project; hardware vendor documents LUT cycling | Best new lead; current Adobe SDK headers and runtime behavior still need validation |
+| Native Lumetri control-surface helper | Official 27.0 SDK compiled; local menu writes and pixel comparisons tested on Beta 27.1.0 | Creative menu labels changed, but the grade did not load or clear; failed before and after reopening |
 | Copy a configured Lumetri component | UXP append/insert accepts Component objects | Small experiment worth doing; documentation does not promise cloning or preservation of embedded LUT assets |
 | Lumetri presets | Excalibur reports fixes and also later version-specific failures | Possible in some configurations; not a dependable generic solution yet |
 | Automate native Browse | Adobe documents the UI workflow; existing automation project uses it | Plausible macOS fallback, requires a helper and UI-state validation |
 | Source-media Input LUT ID | Official media/footage APIs | Different stage and scope; no discovered arbitrary-file registration API |
 | Independent rendering effect | Separate Adobe effect SDK architecture | Fallback if native Lumetri routes fail; not required by the research so far |
+
+## Local test result — 2026-11-07
+
+An independently authored arm64 ControlSurface probe loaded successfully and exposed
+16 menus and 66 parameters. Two original 17³ `.cube` fixtures (inversion and red/blue
+swap) were installed in the user Creative LUT folder and appeared in the native menu.
+Both changed the image when loaded through native Browse.
+
+`ChangeMenuValue` returned status 0 and selected the correct fixture labels in the
+intended clip's Lumetri effect. On a fresh effect, both exported frames remained
+pixel-identical to the ungraded baseline. With a manually loaded inversion already
+present, stepping to the swap LUT or resetting the menu retained the inversion's
+pixels. Explicit `SetMode(Creative)` returned status 0 / mode 2 but did not fix it.
+
+The manually loaded inversion survived a full Premiere restart unchanged. A fresh
+effect with the helper-selected swap LUT was saved and reopened after another full
+restart: its ready-media capture was still pixel-identical to the baseline, not the
+manual swap control. One initial reopening capture showed Media pending and was
+excluded; the replacement was inspected after media became ready. The manual swap
+control differed from the baseline by mean **59.9167**, maximum **223** (8-bit RGB);
+the automatic and reopened outputs differed from that control by the same amounts.
+
+The native project-path suite was present but returned an empty path in this
+callback context. Test commands instead required a short-lived attestation from a
+UXP panel checking the exact disposable project, sequence, source and selection.
+That is a bounded experiment, not production-grade target selection. The installed
+probe was restored to read-only afterward; product code is unchanged.
+
+This disproves this tested Creative menu workflow on this host. It does **not**
+prove every native route, Basic Input LUT, another Premiere version or a configured
+component transfer fails. Intensity, undo/redo, multiple clips, full video export
+and helper-free rendering were not acceptance-tested after this initial failure.
+See [reproduction and limits](../experiments/lumetri-helper/README.md).
 
 ## 1. Current public UXP surface
 
@@ -43,11 +76,11 @@ Conclusion: switching the entire panel from UXP to CEP would not, by itself, sol
 
 This is distinct from writing a new image-processing effect. A helper would ask Premiere to change Lumetri's own controls; Premiere would continue rendering the grade.
 
-The `premiere-xpress` integration repository describes `ControlSurfaceHostLumetriSuite`, with menu discovery/readback and `ChangeMenuValue`, plus numeric parameter controls. Its documented menu operation advances by a relative number of entries; it is not an arbitrary-file loader. Treat this as an engineering lead until checked against the actual current Adobe SDK headers. [Integration's interface description](https://github.com/alexlinde/premiere-xpress/blob/main/CONTROL_SURFACE.md).
+The `premiere-xpress` integration repository describes `ControlSurfaceHostLumetriSuite`, with menu discovery/readback and `ChangeMenuValue`, plus numeric parameter controls. Its documented menu operation advances by a relative number of entries; it is not an arbitrary-file loader. The official 27.0 SDK headers now confirm these signatures; the local runtime test above failed to load the grade. [Integration's interface description](https://github.com/alexlinde/premiere-xpress/blob/main/CONTROL_SURFACE.md).
 
 Separately, Loupedeck's own Premiere manual documents controls for cycling Input LUTs and Creative Looks. That establishes a historical product capability, not that Loupedeck uses this particular suite or that all custom LUTs work in current Premiere. [Loupedeck manual](https://support.loupedeck.com/hubfs/User_Guide_Loupedeck%2B%20for%20Premiere%20Pro_LD4.2c6eb.pdf?hsLang=en).
 
-Proposed experiment: compile the smallest control-surface helper, enumerate actual Lumetri menus, and select one known installed custom LUT through the menu operation. Compare its output with native Browse application of the exact same file. Then test both roles, reset, undo, and save/reopen.
+Experiment completed for Creative selection, replacement/reset and save/reopen; see the failed pixel test above. Broader acceptance testing is deferred until a route actually loads LUT data.
 
 Open issues: custom-file discovery, duplicate display names, selection of the intended Lumetri instance, large-list navigation, menu changes between versions, installation/configuration, and communications with the UXP panel. A hybrid UXP addon can run native code, but does not automatically grant access to every Premiere SDK suite. [Adobe hybrid documentation](https://developer.adobe.com/premiere-pro/uxp/plugins/hybrid-plugins/).
 
@@ -101,4 +134,4 @@ Use a disposable project with synthetic ready-to-render color patches, an identi
 
 For every candidate, require: A → B replacement without stacking; clear only the intended slot; preserve unrelated grades; Technical + Creative together; Creative intensity; undo/redo; short video export; project close/reopen; Premiere restart; and rendering with our panel/helper unloaded. Test both current stable Premiere and the installed Beta before broad compatibility claims. Record exact host build, UXP version, OS, color-management configuration and effect counts.
 
-Release decision: retain native Lumetri if one approach passes these tests with acceptable setup and reliability. Otherwise evaluate an independently implemented rendering effect with explicit project portability requirements. No product code, repository visibility, or timeline effects were changed by this research.
+Release decision: retain native Lumetri if one approach passes these tests with acceptable setup and reliability. Otherwise evaluate an independently implemented rendering effect with explicit project portability requirements. Product code and repository visibility remain unchanged. Live mutations were confined to the disposable RGB test project.
