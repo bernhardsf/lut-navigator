@@ -9,9 +9,9 @@ An Adobe Premiere Pro UXP extension for comparing `.cube` LUTs on the current se
 - Lock the reference frame, hold to compare the original, and render visible previews or the whole collection.
 - Compact panel with English, Japanese, Spanish and German interfaces.
 
-**Development preview:** selecting a LUT does not change your timeline. Open **Details → Show Lumetri instructions**, then confirm the file in Lumetri’s native Browse dialog. Captures include existing effects; color matching is still being validated. LUT files must be re-imported after reloading the extension.
+**Development preview:** by default, selecting a LUT does not change your timeline. Open **Details → Show Lumetri instructions**, then confirm the file in Lumetri’s native Browse dialog. Captures include existing effects; color matching is still being validated. LUT files must be re-imported after reloading the extension.
 
-Research has verified installed Creative LUT application and persistence through Premiere’s actual UI dropdown. A reliable helper is still needed; this is not integrated into the extension. See the [test results](docs/LUMETRI_RESEARCH.md#installed-lut-ui-test--2026-11-08).
+An opt-in [experimental macOS helper](experiments/lumetri-ui-helper/README.md) connects Creative thumbnail requests to native Lumetri. Live adapter tests passed LUT replacement, clearing and save/reopen with exact rendered matches. It requires installed Creative LUTs, English Premiere Beta 27 and one existing Lumetri effect. Physical clicks in the installed panel and broader compatibility still need validation; see the [test results](docs/LUMETRI_RESEARCH.md#guarded-ui-helper--2026-11-08).
 
 ## Build and test
 

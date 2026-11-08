@@ -183,3 +183,27 @@ Use a disposable project with synthetic ready-to-render color patches, an identi
 For every candidate, require: A → B replacement without stacking; clear only the intended slot; preserve unrelated grades; Technical + Creative together; Creative intensity; undo/redo; short video export; project close/reopen; Premiere restart; and rendering with our panel/helper unloaded. Test both current stable Premiere and the installed Beta before broad compatibility claims. Record exact host build, UXP version, OS, color-management configuration and effect counts.
 
 Release decision: retain native Lumetri if one approach passes these tests with acceptable setup and reliability. Otherwise evaluate an independently implemented rendering effect with explicit project portability requirements. Product code and repository visibility remain unchanged. Live mutations were confined to the disposable RGB test project.
+
+
+## Guarded UI helper — 2026-11-08
+
+Implemented a fresh Swift macOS helper and UXP file bridge; no vendor code, SDK headers or LUT pack files were added. The panel exposes opt-in connection in Details, freezes its reference while connected, and sends Creative selection/None requests. The helper selects the real accessible dropdown; it does not use `ChangeMenuValue`.
+
+Live environment: macOS 15.7.5 arm64, Premiere Pro Beta 27.1.0, English UI, the disposable 384×256 RGB fixture with Direct Rec.709 and one Lumetri effect. Two already-installed Creative files (Black 01 and Black 02) were used without copying them into the repository.
+
+| Test through actual UXP adapter and helper | Result |
+| --- | --- |
+| Select Black 01 | Exact native UI reference; max/mean RGB difference 0 |
+| Replace with Black 02 | Exact second reference; no added effect |
+| Clear Creative to None | Exact original baseline |
+| Save, close and reopen project after helper selected Black 02 | Exact second reference |
+| Request same displayed name with a non-installed file path | Rejected before UI mutation; exact previous frame |
+| Clear using final rebuilt helper | Exact original baseline |
+
+Successful selections took roughly 1.3–2.1 seconds in this layout. This is a small development sample, not a reliability or large-library benchmark. Native control discovery was narrowed to Effect Controls after broad accessibility scans caused intermittent timeouts. Premiere's popup AX selected value marks the committed entry, not the moving keyboard highlight; ordinary LUT selection therefore clicks the exact accessible row. None uses the verified adjacent current-Look/None slots.
+
+Seven new adapter tests cover identity changes, cancellation, expired health, wrong responses, concurrent requests, timeout and error propagation. A bundled native-entrypoint browser test covers connect, thumbnail selection, unchanged preview nodes/pixels, reset, Technical preview-only behavior, cancellation and disconnect against simulated Adobe/helper APIs. Current automated totals: 21 unit tests and 17 browser tests passing; Swift compilation and extension packaging/reinstallation pass.
+
+**Not yet verified:** physical thumbnail clicks in the installed floating panel (the automation surface exposed only the main project window); independently launched helper Accessibility onboarding; new-helper full Premiere restart; large/offscreen lists; unrelated grade preservation beyond this fixture; UI focus/cancel races in a live session; undo/redo, video export, multiple monitors, stable Premiere, other host languages, Technical LUT and intensity. The earlier manual-UI test passed a full Premiere restart, but that does not substitute for testing this helper's lifecycle.
+
+Result: a working, narrowly validated native application route and opt-in panel integration, **not a production-ready universal Lumetri API**. The helper's normal acknowledgment is dropdown readback; frame comparison was performed separately for the acceptance tests. Setup and guards are documented in the [helper README](../experiments/lumetri-ui-helper/README.md).

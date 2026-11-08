@@ -2,7 +2,7 @@
 
 **Product:** an Adobe Premiere Pro UXP panel. The customized existing panel is the approved visual reference (see DESIGN_REFERENCE.md). The browser exists only as a test harness; no standalone dashboard redesign.
 
-**Application research (2026-11-08):** The SDK helper's Creative menu writes failed, but [actual UI-dropdown selection](LUMETRI_RESEARCH.md#installed-lut-ui-test--2026-11-08) of two installed Creative LUTs passed pixel checks, replacement/reset, project reopen and full Premiere restart. Prioritize a bounded macOS UI-helper prototype with reliable target/focus validation; current coordinate-driven automation is not ready to ship. Basic Input LUT and broader acceptance remain untested. The installed SDK probe stays read-only, and the shipped panel still provides previews and manual Browse guidance.
+**Application research (2026-11-08):** The SDK setter failed. The independent [UI helper](../experiments/lumetri-ui-helper/README.md) now changes installed Creative Looks through native Lumetri with guarded project/clip identity, short leases and accessible control discovery. Live UXP-adapter tests passed A → B → None, project reopen and wrong-path rejection with exact rendered matches. Panel integration is opt-in under Details; click wiring is covered by a simulated-host test, but physical installed-panel clicks remain unverified. Validate that final path, large menus, focus/cancel races, undo/export, full helper restart and broader host/layout support before release. Technical/Input LUT remains manual. The older SDK probe remains read-only.
 
 ## Accepted product decisions
 
