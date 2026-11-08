@@ -1,12 +1,14 @@
 # Native Lumetri helper experiment
 
-**Result: Creative LUT application failed** on November 7, 2026, in Premiere Beta
+**SDK-helper result: Creative LUT application failed** on November 7, 2026, in Premiere Beta
 27.1.0 on macOS 15.7.5 / Apple Silicon. Native loading and menu access work, but
-changing the LUT menu does not load the corresponding grade in this tested workflow.
+changing the LUT menu through the SDK does not load the corresponding grade in this tested workflow.
 This is not part of the shipped extension. The installed probe was restored to
 read-only after testing. See [research](../../docs/LUMETRI_RESEARCH.md).
 
-## Observed results
+A separate [actual UI-dropdown test on November 8](../../docs/LUMETRI_RESEARCH.md#installed-lut-ui-test--2026-11-08) passed Creative LUT rendering, replacement/reset, project reopen and full restart. It used mouse/keyboard automation, not this SDK mutation harness. The result below remains a failure of the SDK route.
+
+## Observed SDK results
 
 The disposable `Helper-Probe.prproj` contains one original RGB image, a five-second
 384×256 / 25 fps sequence named `Helper probe RGB`, and one native `AE.ADBE Lumetri`
@@ -34,7 +36,7 @@ once the RGB media was ready. Alpha is excluded from comparisons.
 This is a failure of the tested Creative menu path, not proof that every native API
 or Premiere version fails. Basic Input LUT application, intensity, undo/redo,
 multiple clips, duplicate names, full video export and rendering with the helper
-absent remain unverified. Stop broader acceptance testing until LUT loading works.
+absent remain unverified. Do not extend this SDK mutation route without new evidence; UI-helper acceptance is tracked separately.
 
 ## Build and install
 

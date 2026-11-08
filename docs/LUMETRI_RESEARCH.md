@@ -1,10 +1,10 @@
 # Automatic Lumetri LUT application: research
 
-Research date: 2026-11-07. Includes a local native-helper validation on Premiere Beta 27.1.0. This is not a shipped application feature.
+Updated: 2026-11-08. Includes local SDK-helper and actual UI-dropdown validation on Premiere Beta 27.1.0. This is not a shipped application feature.
 
 ## Decision
 
-The native control-surface menu route failed its rendered-output test on Premiere Beta 27.1.0. Do not integrate it as Apply. Next candidates are preserving a manually configured Lumetri component and automating native Browse; neither is validated as a product workflow. An independent rendering effect remains a separate option.
+The native control-surface menu route failed its rendered-output test on Premiere Beta 27.1.0. Do not integrate it as Apply. The actual Creative Look UI dropdown passed a separate installed-LUT pixel and persistence test on November 8. Prioritize a bounded UI-helper prototype; no route is validated as a product workflow yet. Preserving a configured component and automating native Browse remain alternatives. An independent rendering effect remains a separate option.
 
 There is no verified arbitrary-file-to-Lumetri setter in our application. That is narrower than saying automatic Lumetri application is impossible. Adding the Lumetri effect, assigning a LUT to it, and preserving that LUT through export/save/reopen are separate capabilities.
 
@@ -17,6 +17,7 @@ There is no verified arbitrary-file-to-Lumetri setter in our application. That i
 | Native Lumetri control-surface helper | Official 27.0 SDK compiled; local menu writes and pixel comparisons tested on Beta 27.1.0 | Creative menu labels changed, but the grade did not load or clear; failed before and after reopening |
 | Copy a configured Lumetri component | UXP append/insert accepts Component objects | Small experiment worth doing; documentation does not promise cloning or preservation of embedded LUT assets |
 | Lumetri presets | Excalibur reports fixes and also later version-specific failures | Possible in some configurations; not a dependable generic solution yet |
+| Actual installed Creative Look UI dropdown | Two installed LUTs changed rendered pixels; replacement, None reset, project reopen and full restart passed locally | Working interactive proof; packaged automation and broader acceptance remain unverified |
 | Automate native Browse | Adobe documents the UI workflow; existing automation project uses it | Plausible macOS fallback, requires a helper and UI-state validation |
 | Source-media Input LUT ID | Official media/footage APIs | Different stage and scope; no discovered arbitrary-file registration API |
 | Independent rendering effect | Separate Adobe effect SDK architecture | Fallback if native Lumetri routes fail; not required by the research so far |
@@ -53,6 +54,53 @@ prove every native route, Basic Input LUT, another Premiere version or a configu
 component transfer fails. Intensity, undo/redo, multiple clips, full video export
 and helper-free rendering were not acceptance-tested after this initial failure.
 See [reproduction and limits](../experiments/lumetri-helper/README.md).
+
+## Installed-LUT UI test — 2026-11-08
+
+**Passed the bounded Creative Look test.** This used the actual dropdown in Effect
+Controls → Lumetri Color → Creative → Look, driven with computer-use mouse/keyboard
+input. It did not use `ChangeMenuValue` or a direct parameter setter. The installed
+ControlSurface probe remained read-only. Host: Premiere Beta 27.1.0, macOS 15.7.5,
+Apple Silicon; disposable RGB project, Direct Rec. 709 (SDR), one Lumetri effect,
+384×256 frame-zero PNG exports, 8-bit RGB comparisons excluding alpha.
+
+Two existing user-installed Creative LUTs, Black 01 and Black 02, were selected.
+Their files were not copied into this repository. No new LUTs were installed.
+
+| Comparison | Mean absolute RGB difference | Maximum |
+| --- | ---: | ---: |
+| Black 01 vs ungraded baseline | 39.3775 | 188 |
+| Black 02 vs ungraded baseline | 39.7726 | 190 |
+| Black 02 vs Black 01 | 3.5324 | 17 |
+| Black 02 after project save/close/open vs before | 0 | 0 |
+| Selecting None vs ungraded baseline | 0 | 0 |
+| Black 02 selected from None vs Black 01 → Black 02 replacement | 0 | 0 |
+| Black 02 after full Premiere quit/relaunch vs before | 0 | 0 |
+
+The clean-selection comparison confirms that the two tested looks replaced each
+other rather than accumulating. The restart result confirms persisted rendering,
+not just a retained label. Captures and numeric evidence remain ignored under
+`.local/lumetri-helper/` (`ui-menu-*.png`, `validation-ui-menu-2026-11-08.json`).
+
+This establishes that actual UI selection of installed Creative LUTs can load and
+persist the grade on this host. Restricting the library to installed files alone
+still does not fix the failed SDK setter. No independent Browse reference for these
+two commercial LUTs was captured in this pass; the checks compare the host's own
+baseline, replacement, reset and reopened renders.
+
+Automation was fragile: accessibility actions failed on visible custom controls,
+some short clicks did nothing, and popup state/focus affected keyboard navigation.
+Successful selections used observed coordinates, longer mouse presses and keyboard
+navigation within the same interaction. The menu's current-look slot also changed
+the starting selection. These are prototype observations, not a production recipe.
+Codex computer-use tooling cannot be a shipped runtime dependency.
+
+Next: implement and validate a bounded macOS UI helper with reliable clip/effect
+identity, menu discovery, cancellation and explicit failure reporting. Basic Input
+LUT, both stages together, intensity, undo/redo, unrelated-grade preservation,
+multiple clips/effects, full video export, helper-absent rendering, other locales,
+Windows and stable Premiere remain untested. The extension still previews only;
+no Apply feature or library restriction was added by this experiment.
 
 ## 1. Current public UXP surface
 

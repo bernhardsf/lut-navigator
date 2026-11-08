@@ -11,7 +11,7 @@ An Adobe Premiere Pro UXP extension for comparing `.cube` LUTs on the current se
 
 **Development preview:** selecting a LUT does not change your timeline. Open **Details → Show Lumetri instructions**, then confirm the file in Lumetri’s native Browse dialog. Captures include existing effects; color matching is still being validated. LUT files must be re-imported after reloading the extension.
 
-The experimental native Lumetri helper failed its rendered-output and save/reopen checks; see the [test results](experiments/lumetri-helper/README.md).
+Research has verified installed Creative LUT application and persistence through Premiere’s actual UI dropdown. A reliable helper is still needed; this is not integrated into the extension. See the [test results](docs/LUMETRI_RESEARCH.md#installed-lut-ui-test--2026-11-08).
 
 ## Build and test
 

@@ -2,7 +2,7 @@
 
 **Product:** an Adobe Premiere Pro UXP panel. The customized existing panel is the approved visual reference (see DESIGN_REFERENCE.md). The browser exists only as a test harness; no standalone dashboard redesign.
 
-**Application research (2026-11-07):** The [native helper test](LUMETRI_RESEARCH.md#local-test-result--2026-11-07) failed: Creative menu changes returned success but did not change rendered output, including after save/reopen. The installed helper is read-only again. Do not expose this route as Apply. Configured-component transfer and native Browse automation remain unverified next candidates; the shipped panel still provides previews and manual Browse guidance.
+**Application research (2026-11-08):** The SDK helper's Creative menu writes failed, but [actual UI-dropdown selection](LUMETRI_RESEARCH.md#installed-lut-ui-test--2026-11-08) of two installed Creative LUTs passed pixel checks, replacement/reset, project reopen and full Premiere restart. Prioritize a bounded macOS UI-helper prototype with reliable target/focus validation; current coordinate-driven automation is not ready to ship. Basic Input LUT and broader acceptance remain untested. The installed SDK probe stays read-only, and the shipped panel still provides previews and manual Browse guidance.
 
 ## Accepted product decisions
 
