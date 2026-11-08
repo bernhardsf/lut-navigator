@@ -1,0 +1,27 @@
+{
+  "manifestVersion": 5,
+  "id": "org.bernhardsf.navigator.native-probe",
+  "name": "Lumetri Probe Lab",
+  "version": "0.0.1",
+  "main": "index.html",
+  "host": {
+    "app": "premierepro",
+    "minVersion": "27.0.0"
+  },
+  "requiredPermissions": {
+    "localFileSystem": "fullAccess"
+  },
+  "entrypoints": [
+    {
+      "type": "panel",
+      "id": "probe",
+      "label": {
+        "default": "Lumetri Probe Lab"
+      },
+      "minimumSize": {
+        "width": 320,
+        "height": 250
+      }
+    }
+  ]
+}

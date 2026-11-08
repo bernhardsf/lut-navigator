@@ -1,8 +1,9 @@
-import { mkdir, writeFile, access } from 'node:fs/promises';
+import { mkdir, writeFile, access, cp } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 const sdk = process.argv[2];
-if (!sdk) throw new Error('Usage: node experiments/lumetri-helper/build.mjs /path/to/Adobe-SDK');
+if (!sdk || process.argv.slice(3).some(arg => arg !== '--enable-mutations')) throw new Error('Usage: node experiments/lumetri-helper/build.mjs /path/to/Adobe-SDK [--enable-mutations]');
+const mutations = process.argv.includes('--enable-mutations');
 const headers = resolve(sdk, 'Examples/Headers');
 await access(resolve(headers, 'adobesdk/controlsurface/host/ControlSurfaceHostLumetriSuite.h'));
 const root = resolve('.local/lumetri-helper');
@@ -23,6 +24,8 @@ function run(command, args) {
   if (result.error) throw result.error;
   if (result.status !== 0) process.exit(result.status || 1);
 }
-run('xcrun', ['clang++', '-std=c++17', '-fobjc-arc', '-DMAC_ENV=1', '-bundle', '-arch', 'arm64', '-mmacosx-version-min=12.0', '-Wall', '-Wextra', '-Wno-unused-parameter', '-I', headers, `-DPROBE_DIRECTORY=${JSON.stringify(root)}`, 'experiments/lumetri-helper/probe.mm', '-framework', 'Foundation', '-o', resolve(bundle, 'Contents/MacOS/NavigatorLumetriProbe')]);
+run('xcrun', ['clang++', '-std=c++17', '-fobjc-arc', '-DMAC_ENV=1', `-DPROBE_ENABLE_MUTATIONS=${Number(mutations)}`, '-bundle', '-arch', 'arm64', '-mmacosx-version-min=12.0', '-Wall', '-Wextra', '-Wno-unused-parameter', '-isystem', headers, `-DPROBE_DIRECTORY=${JSON.stringify(root)}`, 'experiments/lumetri-helper/probe.mm', '-framework', 'Foundation', '-o', resolve(bundle, 'Contents/MacOS/NavigatorLumetriProbe')]);
 run('codesign', ['--force', '--sign', '-', bundle]);
-console.log(`Built local arm64 read-only probe: ${bundle}`);
+await cp('experiments/lumetri-helper/panel', resolve(root, 'test-panel'), { recursive: true });
+await writeFile(resolve(root, 'test-panel/config.js'), `const probeDirectory = ${JSON.stringify(root)};\n`);
+console.log(`Built local arm64 ${mutations ? 'EXPERIMENTAL MUTATION' : 'read-only'} probe: ${bundle}`);
