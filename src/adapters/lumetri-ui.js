@@ -1,0 +1,53 @@
+// Opt-in development bridge. The native process owns UI input; UXP owns clip identity.
+export async function lumetriTarget(ppro){
+ const project=await ppro.Project.getActiveProject();
+ const sequence=project&&await project.getActiveSequence();
+ if(!project?.path||!sequence)throw Error('Open a saved project and select one timeline video clip.');
+ const selection=await(await sequence.getSelection()).getTrackItems();
+ if(selection.length!==1)throw Error('Select exactly one timeline video clip.');
+ const item=selection[0];
+ if(typeof item.getComponentChain!=='function')throw Error('Select a video clip with Lumetri Color.');
+ const chain=await item.getComponentChain(),matches=[];
+ for(let i=0;i<await chain.getComponentCount();i++)matches.push(await(await chain.getComponentAtIndex(i)).getMatchName());
+ if(matches.length!==3||matches[2]!=='AE.ADBE Lumetri'||!matches.includes('AE.ADBE Motion')||!matches.includes('AE.ADBE Opacity'))throw Error('This helper requires Motion, Opacity and exactly one Lumetri Color effect.');
+ const clip=await item.getName();
+ const projectItem=ppro.ClipProjectItem.cast(await item.getProjectItem());
+ const identity={project:project.path,sequenceId:String(sequence.guid),sequence:sequence.name,clip,track:await item.getTrackIndex(),start:(await item.getStartTime()).ticks,end:(await item.getEndTime()).ticks,media:await projectItem.getMediaFilePath(),matches};
+ return {project:project.path,sequence:sequence.name,clip,fingerprint:JSON.stringify(identity)};
+}
+export function createLumetriBridge({ppro,folder,clock=Date.now,sleep=ms=>new Promise(r=>setTimeout(r,ms))}){
+ let busy=false,cancelled=false;
+ const read=async name=>JSON.parse(await(await folder.getEntry(name)).read());
+ const write=async(name,value)=>{const file=await folder.createFile(name,{overwrite:true});await file.write(JSON.stringify(value));};
+ async function health(){const info=await read('health.json');if(info.protocol!==1||info.ready!==true||info.stage!=='creative'||info.host!=='com.adobe.PremiereProBeta.27'||clock()-info.timestamp>2000||clock()<info.timestamp-1000)throw Error('Start the macOS helper and allow its Accessibility access before connecting.');return info;}
+ return {
+  health,
+  get busy(){return busy;},
+  cancel(){cancelled=true;},
+  async apply(item,stage){
+   if(busy)throw Error('A Lumetri selection is already in progress.');
+   if(stage!=='creative')throw Error('The helper currently supports Creative Look only.');
+   busy=true;cancelled=false;
+   let id;
+   try{
+    await health();const target=await lumetriTarget(ppro);
+    id=clock()+'-'+Math.random().toString(36).slice(2);
+    const request={...target,id,stage,lut:item?.name??null,lutPath:item?.path??null,expires:clock()+12000};
+    const renew=async()=>{if(cancelled)throw Error('Lumetri selection cancelled. Inspect the current Look before retrying.');const current=await lumetriTarget(ppro);if(current.fingerprint!==target.fingerprint)throw Error('Clip or effect selection changed. No further input will be sent.');await write('lease.json',{id,fingerprint:target.fingerprint,expires:clock()+1200});};
+    await renew();await write('request.json',request);
+    while(clock()<request.expires){
+     await sleep(100);await renew();
+     let result;try{result=await read('result.json');}catch{continue;}
+     if(result.id!==id)continue;
+     if(result.state!=='selected')throw Error(result.message||'The helper could not select this LUT.');
+     if(result.look!==(item?.name??'None'))throw Error('Unexpected Lumetri readback. Inspect the current Look.');
+     return result;
+    }
+    throw Error('Helper timed out. Inspect Lumetri before retrying; the selection may have completed.');
+   }finally{
+    if(id)await write('lease.json',{id,fingerprint:'',expires:0}).catch(()=>{});
+    busy=false;
+   }
+  }
+ };
+}

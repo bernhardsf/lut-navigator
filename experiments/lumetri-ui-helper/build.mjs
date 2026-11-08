@@ -1,0 +1,12 @@
+import {mkdir,writeFile} from 'node:fs/promises';
+import {execFileSync} from 'node:child_process';
+import path from 'node:path';
+if(process.platform!=='darwin')throw Error('macOS only');
+const base=path.resolve('.local/lumetri-ui');
+const app=path.join(base,'LUT Navigator Helper.app');
+await mkdir(path.join(app,'Contents/MacOS'),{recursive:true});
+await mkdir(path.join(base,'bridge'),{recursive:true,mode:0o700});
+await writeFile(path.join(app,'Contents/Info.plist'),`<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>com.bernhardsf.lutnavigator.uihelper.dev</string><key>CFBundleExecutable</key><string>LUTNavigatorHelper</string><key>CFBundleName</key><string>LUT Navigator Helper</string><key>CFBundleVersion</key><string>1</string><key>CFBundlePackageType</key><string>APPL</string><key>LSUIElement</key><true/><key>NSAccessibilityUsageDescription</key><string>Select installed Creative LUTs in Premiere’s native Lumetri controls when requested by LUT Navigator.</string></dict></plist>`);
+execFileSync('swiftc',['experiments/lumetri-ui-helper/AX.swift','experiments/lumetri-ui-helper/Engine.swift','experiments/lumetri-ui-helper/main.swift','-o',path.join(app,'Contents/MacOS/LUTNavigatorHelper')],{stdio:'inherit'});
+execFileSync('codesign',['--force','--sign','-',app],{stdio:'inherit'});
+console.log(app);console.log('Bridge: '+path.join(base,'bridge'));

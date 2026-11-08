@@ -28,3 +28,7 @@ Spanish and German translations are newly authored in src/locales.js alongside t
 ## Project logo (2026-11-07)
 
 `assets/lut-navigator.svg` is newly authored geometric artwork for this project, based on the owner’s chosen four-tile concept. It uses only solid fills, without gradients, filters or shadows. It is distinct from the licensed Adobe workflow icons.
+
+## Native Lumetri UI bridge (2026-11-08)
+
+`experiments/lumetri-ui-helper` and `src/adapters/lumetri-ui.js` are newly authored implementations using macOS Accessibility/Quartz APIs and the existing Premiere UXP API. UI structure was observed in the installed host. No LULU code, Adobe SDK headers, third-party helper implementation, LUT pack or private test project is included. Native test captures and local bridge identity data remain under ignored `.local` paths.
