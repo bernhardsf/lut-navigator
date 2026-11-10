@@ -11,7 +11,7 @@ An Adobe Premiere Pro UXP extension for comparing `.cube` LUTs on the current se
 
 **Development build · v0.3.1:** folder/file access is remembered across reloads. Details contains rescan/remove controls and clean reference PNG import. Creative intensity works in previews; captures include existing effects.
 
-The optional [macOS Lumetri helper](experiments/lumetri-ui-helper/README.md) now targets English Premiere 26 / Beta 27, installed Technical/Creative LUTs and one existing Lumetri effect. Native intensity updates are guarded and reject keyframed values. Regular Premiere 26.5.2 passed the fixture checks for application, intensity, save/reopen, restart and export. **The helper is still experimental:** layout changes can leave stale accessibility positions. Open the required Lumetri section yourself; inspect failures before retrying. Disconnected use remains preview-only with native Browse instructions. See [release status and measured results](docs/RELEASE_STATUS.md).
+With the optional [macOS Lumetri helper](experiments/lumetri-ui-helper/README.md) connected, select one timeline clip and click an installed LUT: **Lumetri Color is added if missing, or reused if present**, then the Technical/Input LUT or Creative/Look is selected. Tested in English Premiere 26.5.2, including rendered output and save/reopen from a clip without Lumetri. The helper remains experimental: only uniquely named installed LUTs and a simple Motion/Opacity/Lumetri chain are supported; long menus and some layouts can fail. Disconnected clicks explicitly report “Not applied.” See [release status](docs/RELEASE_STATUS.md).
 
 ## Build and test
 

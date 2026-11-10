@@ -2,7 +2,7 @@
 
 **Product:** an Adobe Premiere Pro UXP panel. The customized existing panel is the approved visual reference (see DESIGN_REFERENCE.md). The browser exists only as a test harness; no standalone dashboard redesign.
 
-**Current native status (2026-11-10, v0.3.1):** regular Premiere 26.5.2 passed a physical installed-panel Creative click, Technical routing, None reset, numeric Creative intensity, project reopen, full host/helper restart, undo/redo, short export and remembered-folder recovery. The [native validation report](REGULAR_PREMIERE_VALIDATION.md) records exact evidence. This remains experimental: stale accessibility positions after layout changes, a transient protocol failure, physical slider drag, long menus and focus/cancel races still need work. Automatic section toggling was removed; the user opens the relevant Lumetri section. The old SDK probe stays read-only.
+**Current native status (2026-11-10, v0.3.2):** the connected thumbnail path now adds missing native Lumetri in an undo transaction and reuses an existing effect. The helper opens the requested Basic/Creative section and verifies it before selecting a LUT. Actual regular-Premiere adapter tests started with no Lumetri and changed rendered pixels in both stages; save/reopen matched exactly. Extra effects, multiple selections, duplicate installed names and unsupported layouts are rejected. Long-menu failures and broader layout/focus validation remain open. See the [native validation report](REGULAR_PREMIERE_VALIDATION.md).
 
 ## Accepted product decisions
 

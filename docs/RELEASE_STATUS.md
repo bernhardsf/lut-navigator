@@ -1,4 +1,4 @@
-# 0.3.1 development status — 2026-11-10
+# 0.3.2 development status — 2026-11-10
 
 This is a private development build, not a verified stable release.
 
@@ -13,17 +13,17 @@ This is a private development build, not a verified stable release.
 
 ## Evidence and limits
 
-**33 core/adapter tests and 19 browser/simulated-host tests pass.** These cover library recovery, parsing/cache limits, stage/process guards, intensity transactions, unchanged selection previews and multilingual UI. A browser mock is not native validation.
+**37 core/adapter tests and 20 browser/simulated-host tests pass.** These cover library recovery, parsing/cache limits, stage/process guards, intensity transactions, unchanged selection previews and multilingual UI. A browser mock is not native validation.
 
 Regular Premiere **26.5.2**, English UI, macOS arm64: the installed panel applied a Creative LUT with an exact rendered match to the native fixture. Production adapters/helper passed Creative A → B → None, Technical A → None, intensity 0/50/100, project reopen, full host/helper restart, native undo/redo, and a five-second H.264 export. The 144-LUT folder restored after a full host restart. [Detailed evidence and failures](REGULAR_PREMIERE_VALIDATION.md).
 
-0.3.1 fixes the asynchronous PNG capture race, identifies Creative Intensity separately from Basic Intensity, reads Adobe's nested numeric keyframe value, sets the selected LUT's stored intensity, and uses Home → Return for None. It removes automatic section toggling: open Basic Correction or Creative yourself. Both may remain open when their menus are visible.
+0.3.1 fixes the asynchronous PNG capture race, identifies Creative Intensity separately from Basic Intensity, reads Adobe's nested numeric keyframe value, sets the selected LUT's stored intensity, and uses Home → Return for None. 0.3.2 adds missing Lumetri in an undoable transaction, reuses an existing effect, and opens the requested section with state verification. The installed v0.3.2 panel physically added and applied Creative from a clip without Lumetri, with exact rendered persistence after reopen. Missing-effect Creative and Technical tests changed 291,416 RGB channels in the fixture and retained exact pixels after save/reopen. Both sections may remain open when their menus are visible.
 
-**Not stable-release ready.** Premiere can retain stale accessibility bounds after sections collapse or expand; even hit testing and AXPress can report success at those stale positions. This caused failed menu opening in the live pass. Saving/reopening the disposable project restored valid positions and both-stage routing passed, but that is a tested recovery, not a universal guarantee. One request also returned a transient protocol-validation error; its cause is unresolved. The helper never automatically retries an application request. Inspect the effect after any error.
+**Not stable-release ready.** Premiere can retain stale accessibility bounds after sections collapse or expand; even hit testing and AXPress can report success at those stale positions. This caused failed menu opening in the live pass. Saving/reopening the disposable project restored valid positions and both-stage routing passed, but that is a tested recovery, not a universal guarantee. Lease JSON is overwritten in place by UXP; the helper now tolerates a brief partial read (up to 30 ms) while still enforcing the original expiry. This addresses a possible source of transient protocol errors; it does not prove all such failures resolved. The helper never automatically retries an application request. Inspect the effect after any error.
 
 Remaining release gates:
 
-- Resolve stale accessibility geometry and floating-panel focus behavior, and diagnose the transient protocol error.
+- Resolve stale accessibility geometry and broaden floating-panel focus coverage, and validate lease-renewal races under sustained use.
 - Physical Spectrum intensity-slider interaction; adapter transactions passed, but the live slider drag was not completed.
 - Live cancellation/focus races, long dropdowns, multiple monitors, fresh-machine permissions and Finder launch.
 - Broader unrelated-effect/settings preservation, complex timelines, other host languages, HDR/log/color-managed previews and Windows support.
