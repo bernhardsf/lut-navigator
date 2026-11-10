@@ -9,13 +9,13 @@ An Adobe Premiere Pro UXP extension for comparing `.cube` LUTs on the current se
 - Lock the reference frame, hold to compare the original, and render visible previews or the whole collection.
 - Compact panel with English, Japanese, Spanish and German interfaces.
 
-**Development preview:** by default, selecting a LUT does not change your timeline. Open **Details → Show Lumetri instructions**, then confirm the file in Lumetri’s native Browse dialog. Captures include existing effects; color matching is still being validated. LUT files must be re-imported after reloading the extension.
+**Development build · v0.3.0:** folder/file access is remembered across reloads. Details contains rescan/remove controls and clean reference PNG import. Creative intensity works in previews; captures include existing effects.
 
-An opt-in [experimental macOS helper](experiments/lumetri-ui-helper/README.md) connects Creative thumbnail requests to native Lumetri. Live adapter tests passed LUT replacement, clearing and save/reopen with exact rendered matches. It requires installed Creative LUTs, English Premiere Beta 27 and one existing Lumetri effect. Physical clicks in the installed panel and broader compatibility still need validation; see the [test results](docs/LUMETRI_RESEARCH.md#guarded-ui-helper--2026-11-08).
+The optional [macOS Lumetri helper](experiments/lumetri-ui-helper/README.md) now targets English Premiere 26 / Beta 27, installed Technical/Creative LUTs and one existing Lumetri effect. Native intensity updates are guarded and reject keyframed values. These new native paths **still require live verification in regular Premiere**; disconnected use remains preview-only with native Browse instructions. See [release status and measured results](docs/RELEASE_STATUS.md).
 
 ## Build and test
 
-Requires Node.js 22+, Python 3, and Premiere Pro 26+ (tested in macOS Premiere Pro Beta 27.1).
+Requires Node.js 22+, Python 3, and Premiere Pro 26+. Earlier native testing used macOS Premiere Beta 27.1; regular-Premiere validation is pending.
 
 ```sh
 npm ci

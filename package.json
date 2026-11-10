@@ -1,6 +1,6 @@
 {
   "name": "lut-navigator",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "license": "GPL-3.0-only",
   "type": "module",
@@ -17,7 +17,11 @@
     "package": "npm run build && python3 scripts/package.py",
     "install:local": "npm run package && node scripts/install-local.mjs",
     "reload:local": "npm run package && node scripts/install-local.mjs --reload",
-    "version": "node scripts/version.mjs"
+    "version": "node scripts/version.mjs",
+    "benchmark": "node scripts/benchmark.mjs",
+    "helper:start": "node scripts/helper.mjs",
+    "helper:check": "node scripts/helper.mjs --check",
+    "package:helper": "node scripts/package-helper.mjs"
   },
   "devDependencies": {
     "@adobe/spectrum-css-workflow-icons": "1.7.0",

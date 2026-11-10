@@ -61,3 +61,7 @@ The browser prototype was visually checked with Cool air at 50% strength. The in
 All 14 core tests and 16 browser/simulated-host tests pass (30 total). Added center-point checks for icon-only buttons at 390, 700 and 1000 px panel widths, plus a language-switch regression that keeps the SVG artwork intact. Responsive controls now remove caption layout entirely while keeping localized accessible names; icon-only buttons use a consistent square box and zero icon margins. SVG images no longer use the native component icon slot. Parent localization bindings are removed when decorating a button so a later language change cannot overwrite its icon.
 
 Native follow-up: setting SVG images to `display:block` caused UXP's button content to stack icons above captions despite the outer flex styles. Restored inline SVG layout while keeping the fixed square boxes for icon-only controls. A native screenshot at a wide floating-panel size confirms Add folder, Add LUTs, Following, All, Hide labels and Hold for original are back on one line. Removed obsolete narrow-width rules that hid the All caption.
+
+## 0.3.0 development pass — 2026-11-10
+
+See [current release status](RELEASE_STATUS.md) for automated results, core performance measurements, historical-image comparison and the regular-Premiere startup blocker. Earlier entries describe historical builds and do not imply current native verification.

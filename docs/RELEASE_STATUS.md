@@ -1,0 +1,64 @@
+# 0.3.0 development status — 2026-11-10
+
+This is a private development build, not a verified stable release.
+
+## Implemented
+
+- Persistent Adobe tokens for multiple folders/files, recursive restore, overlap deduplication, rescan and forget. Missing locations remain recoverable. Forget does not delete files. Rescan refreshes changed files; there is no background file watcher.
+- Lazy LUT parsing with a 32 MiB parsed-data LRU and 24 MiB encoded-preview LRU. The grid still creates one DOM card per result; render-all can retain additional decoded images in the host. These are cache limits, not total process-memory limits. Full grid virtualization remains open.
+- Shared allocation-reduced trilinear renderer and native Creative intensity slider. Disconnected sliders preview only; after a successful helper selection, releasing the slider attempts a native non-keyframed Intensity transaction. Keyframed, ambiguous or changed targets are rejected.
+- Protocol 2 helper binds commands to a specific supported Premiere app/process and clip identity. Regular Premiere 26 and Beta 27 are recognized. Technical and Creative route to separate installed-LUT directories and native sections. Old protocol 1 helpers are rejected.
+- `helper:start`, `helper:check` and `package:helper` commands; versioned development helper archive. No auto-launch agent, administrator installation or network service.
+- Clean reference PNG import locks the image without changing timeline effects. A sequence capture includes existing effects. Use an ungraded frame or a clean reference; the app does not automatically remove existing grades or invert color management.
+
+## Evidence and limits
+
+**31 core/adapter tests and 19 browser/simulated-host tests pass.** These cover library recovery, parsing/cache limits, stage/process guards, intensity transactions, unchanged selection previews and multilingual UI. A browser mock is not native validation.
+
+The Swift helper compiles, and its read-only preflight identifies regular Premiere 26 with Accessibility available. Live interaction is blocked by Premiere's startup recovery dialog: CUA app inspection repeatedly timed out; a process sample showed `DLG::SafeMode::RunSafeModeDialog`. No test project was changed during this pass. The user has been asked to dismiss/restart the host. Earlier Beta results remain historical evidence only.
+
+Release blockers:
+
+- Actual installed-panel click → Lumetri on regular Premiere: A → B → None, both stages, intensity 0/50/100, preserved unrelated settings.
+- Save/reopen, full Premiere/helper restart, undo/redo, short video export and rendering without helper/panel.
+- Live cancellation/focus races, long dropdowns, multiple monitors, fresh-machine helper permissions and Finder launch.
+- Native folder-token recovery and new Spectrum slider behavior on regular Premiere.
+- Other host languages and Windows helper support. English macOS is the current experimental scope.
+
+## Preview comparison
+
+Read-only comparison against existing November 8 Beta 27.1 PNG fixtures, Direct Rec.709, 384×256, 100% Creative intensity:
+
+| Fixture | Maximum RGB code difference | Mean absolute difference | Channels differing by >1 |
+| --- | ---: | ---: | ---: |
+| Creative A | 1 | 0.02561 | 0 / 294,912 |
+| Creative B | 1 | 0.02430 | 0 / 294,912 |
+
+No vendor LUTs or project captures are committed. These comparisons do not validate HDR, log transforms, color-managed sequences, interpolation differences on arbitrary LUTs, or new regular-Premiere output. Reproduce with `node scripts/compare-preview.mjs source.png look.cube premiere.png`.
+
+## Synthetic performance
+
+Apple M1 Ultra, arm64 macOS, Node 22.16.0. Each visible viewport contains twelve 480×270 previews with 33³ synthetic LUTs.
+
+| Catalogue entries | Index ms | Search ms | Cold viewport ms | Warm cache lookup ms | LUTs read |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 100 | 0.14 | 0.13 | 575.08 | 0.020 | 12 |
+| 1,000 | 0.15 | 0.24 | 551.53 | 0.012 | 12 |
+| 10,000 | 2.82 | 1.69 | 542.34 | 0.011 | 12 |
+
+Each case retained 5,178,000 parsed-cache bytes and 6,220,800 raw benchmark preview-cache bytes. The production preview cache stores PNG strings instead. This measures core catalogue/filter/parse/render/cache work, excluding disk IO, PNG encoding, DOM layout, Adobe runtime and full-collection render time. Run `npm run benchmark`; local results are ignored by Git.
+
+## Project LUT export feasibility
+
+Do not export favorites, selected previews or application history under a “LUTs used in project” label. They miss externally applied LUTs, source-clip transforms, other sequences, nested clips and subsequent edits.
+
+The inspected Adobe Component API exposes parameters, not a documented complete LUT dependency graph. In the saved disposable project, Input LUT and Look include numeric menu parameters and LookAsset storage; a simple `.cube`/`.look` path scan did not recover authoritative dependencies. Treating menu indices or undocumented asset payloads as file paths is not reliable.
+
+A complete exporter needs a verified read-only inventory across sequences, track/source effects and color-management overrides, unambiguous file resolution, missing/embedded asset reporting, duplicate-name/content handling and a completeness report. File copying can follow that inventory. No misleading project-export button ships in this build.
+
+## Sources
+
+- [Adobe persistent file access](https://developer.adobe.com/premiere-pro/uxp/resources/recipes/filesystem-operations/)
+- [Adobe Component](https://developer.adobe.com/premiere-pro/uxp/ppro-reference/classes/component) and [ComponentParam](https://developer.adobe.com/premiere-pro/uxp/ppro-reference/classes/componentparam)
+- [Adobe installed LUT directories](https://helpx.adobe.com/ph_fil/premiere/desktop/correct-color/add-color-effects/install-custom-look-up-table-files.html)
+- [Adobe sequence-frame export](https://developer.adobe.com/premiere-pro/uxp/ppro-reference/classes/exporter)

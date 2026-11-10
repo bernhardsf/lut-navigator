@@ -60,3 +60,7 @@ The browser-only Creative intensity experiment overlays a 0–100% slider on the
 ## Visible version identity — 2026-11-09
 
 The panel and browser now show v0.2.0 beside the title. Package metadata drives the generated version module, UXP manifest, diagnostics and CCX filename; the npm version hook keeps updates together. The owner requested removal of Premiere Beta in favor of regular Premiere. Automatic helper application is still Beta-only and must be adapted and validated on the regular host before claiming support there.
+
+## 0.3.0 follow-up — 2026-11-10
+
+Persistent locations, lazy bounded LUT loading, optimized interpolation, native preview intensity, clean reference import, regular-host recognition, experimental Technical routing and guarded numeric intensity are implemented. Versioned helper packaging/preflight and synthetic benchmarks are available. See RELEASE_STATUS.md for measurements and remaining native release gates. Live testing is blocked by the installed regular Premiere startup recovery dialog. Project-wide used-LUT export remains blocked on a reliable dependency inventory; no selection-history substitute was added. Grid virtualization, Windows and other host locales remain unfinished.
