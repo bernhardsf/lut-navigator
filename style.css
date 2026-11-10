@@ -150,3 +150,5 @@ h1{font-weight:600}.control-label{font-family:inherit;font-size:12px}
 
 /* Always-visible build identity, shared by the prototype and extension. */
 .app-version{display:inline-block;margin-left:6px;color:#aeb8c7;font-size:12px;font-weight:400;white-space:nowrap;flex-shrink:0}
+.card-strength sp-slider{flex:1;min-width:30px;margin:0 8px}
+.library-location{display:flex;align-items:center;justify-content:space-between;margin:4px 0}.library-location span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

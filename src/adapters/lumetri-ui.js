@@ -12,27 +12,28 @@ export async function lumetriTarget(ppro){
  if(matches.length!==3||matches[2]!=='AE.ADBE Lumetri'||!matches.includes('AE.ADBE Motion')||!matches.includes('AE.ADBE Opacity'))throw Error('This helper requires Motion, Opacity and exactly one Lumetri Color effect.');
  const clip=await item.getName();
  const projectItem=ppro.ClipProjectItem.cast(await item.getProjectItem());
- const identity={project:project.path,sequenceId:String(sequence.guid),sequence:sequence.name,clip,track:await item.getTrackIndex(),start:(await item.getStartTime()).ticks,end:(await item.getEndTime()).ticks,media:await projectItem.getMediaFilePath(),matches};
+ const playhead=typeof sequence.getPlayerPosition==='function'?String((await sequence.getPlayerPosition()).ticks):null;
+ const identity={playhead,project:project.path,sequenceId:String(sequence.guid),sequence:sequence.name,clip,track:await item.getTrackIndex(),start:(await item.getStartTime()).ticks,end:(await item.getEndTime()).ticks,media:await projectItem.getMediaFilePath(),matches};
  return {project:project.path,sequence:sequence.name,clip,fingerprint:JSON.stringify(identity)};
 }
 export function createLumetriBridge({ppro,folder,clock=Date.now,sleep=ms=>new Promise(r=>setTimeout(r,ms))}){
  let busy=false,cancelled=false;
  const read=async name=>JSON.parse(await(await folder.getEntry(name)).read());
  const write=async(name,value)=>{const file=await folder.createFile(name,{overwrite:true});await file.write(JSON.stringify(value));};
- async function health(){const info=await read('health.json');if(info.protocol!==1||info.ready!==true||info.stage!=='creative'||info.host!=='com.adobe.PremiereProBeta.27'||clock()-info.timestamp>2000||clock()<info.timestamp-1000)throw Error('Start the macOS helper and allow its Accessibility access before connecting.');return info;}
+ async function health(){const info=await read('health.json');if(info.protocol!==2||info.ready!==true||!Array.isArray(info.stages)||!info.stages.includes('creative')||!['com.adobe.PremierePro.26','com.adobe.PremiereProBeta.27'].includes(info.host)||!Number.isInteger(info.hostPid)||info.hostPid<=0||clock()-info.timestamp>2000||clock()<info.timestamp-1000)throw Error('Start the macOS helper and allow its Accessibility access before connecting.');return info;}
  return {
   health,
   get busy(){return busy;},
   cancel(){cancelled=true;},
   async apply(item,stage){
    if(busy)throw Error('A Lumetri selection is already in progress.');
-   if(stage!=='creative')throw Error('The helper currently supports Creative Look only.');
+   if(!['technical','creative'].includes(stage))throw Error('Unsupported LUT stage.');
    busy=true;cancelled=false;
    let id;
    try{
-    await health();const target=await lumetriTarget(ppro);
+    const helper=await health();if(!helper.stages.includes(stage))throw Error('The helper does not support this LUT stage.');const target=await lumetriTarget(ppro);
     id=clock()+'-'+Math.random().toString(36).slice(2);
-    const request={...target,id,stage,lut:item?.name??null,lutPath:item?.path??null,expires:clock()+12000};
+    const request={...target,id,host:helper.host,pid:helper.hostPid,stage,lut:item?.name??null,lutPath:item?.path??null,expires:clock()+12000};
     const renew=async()=>{if(cancelled)throw Error('Lumetri selection cancelled. Inspect the current Look before retrying.');const current=await lumetriTarget(ppro);if(current.fingerprint!==target.fingerprint)throw Error('Clip or effect selection changed. No further input will be sent.');await write('lease.json',{id,fingerprint:target.fingerprint,expires:clock()+1200});};
     await renew();await write('request.json',request);
     while(clock()<request.expires){
@@ -40,6 +41,7 @@ export function createLumetriBridge({ppro,folder,clock=Date.now,sleep=ms=>new Pr
      let result;try{result=await read('result.json');}catch{continue;}
      if(result.id!==id)continue;
      if(result.state!=='selected')throw Error(result.message||'The helper could not select this LUT.');
+     if(result.stage!==stage)throw Error('Unexpected Lumetri stage. Inspect the current LUT.');
      if(result.look!==(item?.name??'None'))throw Error('Unexpected Lumetri readback. Inspect the current Look.');
      return result;
     }

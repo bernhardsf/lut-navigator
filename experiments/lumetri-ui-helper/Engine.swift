@@ -7,6 +7,8 @@ struct Request: Codable {
     let sequence: String
     let clip: String
     let fingerprint: String
+    let host: String
+    let pid: Int32
     let stage: String
     let lut: String?
     let lutPath: String?
@@ -37,19 +39,21 @@ final class Engine {
     init(_ request:Request,_ bridge:URL) throws {
         self.request=request; self.bridge=bridge; self.app=try premiere();self.root=AXUIElementCreateApplication(app.processIdentifier)
         guard AXIsProcessTrusted() else {throw Failure("accessibility","Allow Accessibility for the helper before connecting.")}
-        guard app.bundleIdentifier == "com.adobe.PremiereProBeta.27",
-              request.stage == "creative", request.project.hasSuffix(".prproj"),
+        guard app.bundleIdentifier == request.host, app.processIdentifier == request.pid,
+              supportedHosts.contains(request.host),
+              ["creative","technical"].contains(request.stage), request.project.hasSuffix(".prproj"),
               !request.id.isEmpty, !request.clip.isEmpty, !request.sequence.isEmpty,
               request.lut != "", request.lut != "None", request.lut != "Browse...",
               !((request.lut ?? "").contains("\n")),request.expires-now() < 15000
-        else {throw Failure("unsupported","This prototype supports Creative Look in Premiere Beta 27 only.")}
+        else {throw Failure("unsupported","This helper requires a supported Premiere host and Technical or Creative LUT stage.")}
         AXUIElementSetMessagingTimeout(root,1)
     }
     func validateFile() throws {
         guard let name=request.lut else {guard request.lutPath==nil else {throw Failure("lut","Invalid clear request.")};return}
         guard let path=request.lutPath else {throw Failure("lut","Missing LUT file path.")}
         let requested=URL(fileURLWithPath:path).resolvingSymlinksInPath().standardizedFileURL
-        let roots=[FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/Adobe/Common/LUTs/Creative"),URL(fileURLWithPath:"/Library/Application Support/Adobe/Common/LUTs/Creative")]
+        let directory=request.stage == "creative" ? "Creative" : "Technical"
+        let roots=[FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/Adobe/Common/LUTs/\(directory)"),URL(fileURLWithPath:"/Library/Application Support/Adobe/Common/LUTs/\(directory)")]
         var matches=[URL]()
         for root in roots {
             guard let files=FileManager.default.enumerator(at:root,includingPropertiesForKeys:[.isRegularFileKey],options:[.skipsHiddenFiles]) else {continue}
@@ -58,7 +62,7 @@ final class Engine {
                    (try? file.resourceValues(forKeys:[.isRegularFileKey]).isRegularFile)==true {matches.append(file.resolvingSymlinksInPath().standardizedFileURL)}
             }
         }
-        guard matches.count==1,matches[0]==requested else {throw Failure("installed-lut","Choose a uniquely named LUT from Adobe’s installed Creative folder. Arbitrary folders and duplicate names are not supported.")}
+        guard matches.count==1,matches[0]==requested else {throw Failure("installed-lut","Choose a uniquely named LUT from Adobe’s installed \(directory) folder. Arbitrary folders and duplicate names are not supported.")}
     }
     func guardLease(foreground:Bool=true) throws {
         let lease=try readJSON(bridge.appendingPathComponent("lease.json"),as:Lease.self)
@@ -111,9 +115,10 @@ final class Engine {
     }
     func combo() throws -> AXUIElement {
         let (basic,creative,tail)=try lumetriControls()
-        guard value(basic)=="Not Selected",value(creative)=="Selected" else {throw Failure("layout","Creative must be expanded and Basic Correction collapsed.")}
+        let technical=request.stage == "technical"
+        guard value(basic)==(technical ? "Selected" : "Not Selected"),value(creative)==(technical ? "Not Selected" : "Selected") else {throw Failure("layout","Expand only the requested Lumetri section.")}
         let menus=tail.filter {role($0)==kAXComboBoxRole && children($0).contains{desc($0)=="Browse..."}}
-        guard menus.count==1 else {throw Failure("ambiguous","Cannot uniquely identify the Creative Look dropdown.")}
+        guard menus.count==1 else {throw Failure("ambiguous","Cannot uniquely identify the requested LUT dropdown.")}
         return menus[0]
     }
     func popup() throws -> [AXUIElement] {
@@ -132,8 +137,13 @@ final class Engine {
         Thread.sleep(forTimeInterval:0.2)
         try guardLease()
         var (basic,creative,_)=try lumetriControls()
-        if value(basic)=="Selected" {try click(basic);(basic,creative,_)=try lumetriControls()}
-        if value(creative)=="Not Selected" {try click(creative)}
+        if request.stage == "creative" {
+            if value(basic)=="Selected" {try click(basic);(basic,creative,_)=try lumetriControls()}
+            if value(creative)=="Not Selected" {try click(creative)}
+        } else {
+            if value(creative)=="Selected" {try click(creative);(basic,creative,_)=try lumetriControls()}
+            if value(basic)=="Not Selected" {try click(basic)}
+        }
         let menu=try combo()
         let names=children(menu).map{desc($0)}.filter{!$0.isEmpty}
         let target=request.lut ?? "None"
@@ -170,7 +180,7 @@ final class Engine {
             }
             Thread.sleep(forTimeInterval:0.2)
             guard value(try combo())==target else {throw Failure("readback","Premiere did not confirm the requested Look. Inspect Lumetri before retrying.")}
-            return ["state":"selected","look":target]
+            return ["state":"selected","look":target,"stage":request.stage]
         } catch {
             // Never send Escape into a timeline or another app after losing popup focus.
             if NSWorkspace.shared.frontmostApplication?.processIdentifier==app.processIdentifier,

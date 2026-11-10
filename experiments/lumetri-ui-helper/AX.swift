@@ -23,8 +23,9 @@ func walk(_ root: AXUIElement) -> [AXUIElement] {
     }
     return result
 }
+let supportedHosts = ["com.adobe.PremierePro.26", "com.adobe.PremiereProBeta.27"]
 func premiere() throws -> NSRunningApplication {
-    let apps = NSWorkspace.shared.runningApplications.filter { ["com.adobe.PremiereProBeta.27", "com.adobe.PremierePro"].contains($0.bundleIdentifier ?? "") }
+    let apps = NSWorkspace.shared.runningApplications.filter { supportedHosts.contains($0.bundleIdentifier ?? "") }
     guard apps.count == 1 else { throw Failure("host", "Open exactly one supported Premiere application.") }
     return apps[0]
 }
