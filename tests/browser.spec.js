@@ -1,8 +1,9 @@
+import {APP_VERSION} from '../src/version.js';
 import {test,expect} from '@playwright/test';
 import {makeCube} from '../src/core/cube.js';
 test('browse, transform, hold original, favorites, tags and honest host status',async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto('/');await expect(page.locator('.card')).toHaveCount(7);
+ await page.goto('/');await expect(page.locator('#app-version')).toHaveText(`v${APP_VERSION}`);await expect(page.locator('#app-version')).toBeVisible();await expect(page.locator('.card')).toHaveCount(7);
  await page.waitForFunction(()=>document.getElementById('reference').getContext('2d').getImageData(460,78,1,1).data[3]===255);
  const pixel=()=>page.locator('#reference').evaluate(c=>Array.from(c.getContext('2d').getImageData(460,78,1,1).data));
  const original=await pixel();await page.getByRole('button',{name:'Preview Cool air',exact:true}).click();

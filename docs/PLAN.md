@@ -56,3 +56,7 @@ The prototype's render-all option now ships in the native development build. Bot
 Selection now updates highlights and details without replacing thumbnail nodes or restarting render work. A first No LUT / Original card bypasses the active stage; the other stage is retained. The header includes the selected flat project logo and an icon-only Details disclosure. Filters use All plus icon-only Recent and Favorites, and Clear is icon-only. Native builds remove body-class stylesheet scoping after Premiere showed inconsistent descendant styling on interaction. Both hosts use the same pinned Spectrum V1 SVGs.
 
 The browser-only Creative intensity experiment overlays a 0–100% slider on the selected card and renders only that card when changed. Review the design and validate color behavior before adding a native intensity control. The owner-selected GitHub GPL-3.0 license is retained; the repository stays private per the owner's explicit request.
+
+## Visible version identity — 2026-11-09
+
+The panel and browser now show v0.2.0 beside the title. Package metadata drives the generated version module, UXP manifest, diagnostics and CCX filename; the npm version hook keeps updates together. The owner requested removal of Premiere Beta in favor of regular Premiere. Automatic helper application is still Beta-only and must be adapted and validated on the regular host before claiming support there.

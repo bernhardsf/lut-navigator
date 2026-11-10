@@ -1,3 +1,5 @@
+import {syncVersion} from './version.mjs';
+await syncVersion();
 import http from 'node:http';
 import {readFile, stat} from 'node:fs/promises';
 import {watch} from 'node:fs';
@@ -22,5 +24,5 @@ const server=http.createServer(async(req,res)=>{
   } catch {res.writeHead(404);res.end('Not found');}
 });
 let timer;
-watch(root,{recursive:true},(_,file)=>{if(file && (file.startsWith('src/')||file.startsWith('assets/')||['index.html','style.css'].includes(file))) {clearTimeout(timer);timer=setTimeout(()=>clients.forEach(c=>c.write('data: reload\n\n')),100);}});
+watch(root,{recursive:true},async(_,file)=>{if(file==='package.json')await syncVersion();if(file && (file.startsWith('src/')||file.startsWith('assets/')||['index.html','style.css'].includes(file))) {clearTimeout(timer);timer=setTimeout(()=>clients.forEach(c=>c.write('data: reload\n\n')),100);}});
 server.listen(Number(process.env.PORT||4173),'127.0.0.1',()=>console.log('LUT Navigator: http://127.0.0.1:'+server.address().port));

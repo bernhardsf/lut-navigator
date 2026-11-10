@@ -147,3 +147,6 @@ h1{font-weight:600}.control-label{font-family:inherit;font-size:12px}
  .compact-panel .connection-actions button,.compact-panel #labels,.compact-panel #original{display:flex;align-items:center;justify-content:center;flex:0 0 28px;width:28px;min-width:28px;height:28px;min-height:28px;padding:0;line-height:1}
  .compact-panel .connection-actions .spectrum-icon,.compact-panel #labels>.spectrum-icon,.compact-panel #original>.spectrum-icon{margin:0}
 }
+
+/* Always-visible build identity, shared by the prototype and extension. */
+.app-version{display:inline-block;margin-left:6px;color:#aeb8c7;font-size:12px;font-weight:400;white-space:nowrap;flex-shrink:0}

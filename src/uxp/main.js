@@ -1,3 +1,4 @@
+import {APP_VERSION} from '../version.js';
 import './compat.js';
 import {markSelection} from '../selection.js';
 import {createPreviewQueue} from './preview-queue.js';
@@ -120,7 +121,7 @@ function start(){
  function hold(value){original=value;$('original').setAttribute('aria-pressed',String(value));draw();}
  $('original').addEventListener('pointerdown',()=>hold(true));document.addEventListener('pointerup',()=>{if(original)hold(false);});document.addEventListener('pointercancel',()=>{if(original)hold(false);});window.addEventListener('blur',()=>{if(original)hold(false);});
  $('original').addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();hold(true);}});$('original').addEventListener('keyup',()=>hold(false));
- bind('diagnostics',async()=>{await navigator.clipboard.setContent({'text/plain':JSON.stringify({app:'LUT Navigator',version:'0.1.0',host:'Premiere Pro',lutCount:items.length,captureAvailable:!!frame,helperConnected:!!lumetriBridge,failures},null,2)});status('Diagnostics copied without project names or file paths.');});
+ bind('diagnostics',async()=>{await navigator.clipboard.setContent({'text/plain':JSON.stringify({app:'LUT Navigator',version:APP_VERSION,host:'Premiere Pro',lutCount:items.length,captureAvailable:!!frame,helperConnected:!!lumetriBridge,failures},null,2)});status('Diagnostics copied without project names or file paths.');});
  // Native UXP capture uses PNG buffers, not browser Canvas/Worker APIs.
  draw();void refresh();timer=setInterval(()=>void refresh(),1200);
 }

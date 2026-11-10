@@ -1,9 +1,11 @@
+import {syncVersion} from './version.mjs';
 import {locales} from '../src/locales.js';
 import {build} from 'esbuild';
 import {mkdir,readFile,writeFile,copyFile,cp} from 'node:fs/promises';
 import {watch} from 'node:fs';
 await mkdir('dist',{recursive:true});
 async function compile(){
+ await syncVersion();
  let html=await readFile('index.html','utf8');
  html=html.replace('<body class="compact-panel">','<body class="compact-panel host-uxp">');
  html=html.replace('<script type="module" src="/src/app.js"></script>','<script src="index.js"></script>');
@@ -30,4 +32,4 @@ async function compile(){
 }
 await compile();
 if(process.argv.includes('--watch')){let timer;let running=false;async function rebuild(){if(running){timer=setTimeout(rebuild,100);return;}running=true;try{await compile();}catch(e){console.error(e);}finally{running=false;}}
- watch('.',{recursive:true},(_,file)=>{if(file&&(file.startsWith('src/')||file.startsWith('assets/')||['index.html','style.css','manifest.json'].includes(file))){clearTimeout(timer);timer=setTimeout(rebuild,150);}});}
+ watch('.',{recursive:true},(_,file)=>{if(file&&(file.startsWith('src/')||file.startsWith('assets/')||['index.html','style.css','manifest.json','package.json'].includes(file))){clearTimeout(timer);timer=setTimeout(rebuild,150);}});}

@@ -1,8 +1,11 @@
+import {APP_VERSION} from './version.js';
 import {message,attribute} from './i18n.js';
 import {setControl} from './icons.js';
 // Shared compact composition; native uses Spectrum controls and an explicit disclosure.
 export function setupPanelLayout({native=false}={}){
  const $=id=>document.getElementById(id);
+ $('app-version').textContent=`v${APP_VERSION}`;
+ $('app-version').title=`LUT Navigator v${APP_VERSION}`;
  document.body.classList.add('compact-panel');
  const control=()=>document.createElement(native?'sp-action-button':'button');
  const header=document.querySelector('.panel-heading');

@@ -22,12 +22,18 @@ npm ci
 npm run dev           # Browser prototype: http://127.0.0.1:4173
 npm test              # Core and adapter tests
 npm run test:browser  # UI and simulated-host tests; requires Google Chrome
-npm run package       # builds/LUT-Navigator-0.1.0-dev.ccx
+npm run package       # builds/LUT-Navigator-<version>-dev.ccx
 ```
 
 On macOS, `npm run install:local` installs the extension through Creative Cloud. Open **Window → UXP Plugins → LUT Navigator (Development)**. Use `npm run reload:local` to rebuild and reload without restarting Premiere.
 
 See [development workflow](docs/DEVELOPMENT.md), [validation notes](docs/TEST_REPORT.md), and [contributing](CONTRIBUTING.md).
+
+## Versions
+
+The panel shows its SemVer beside the title. `package.json` is the source for the panel, diagnostics, manifest and CCX filename. Builds and the dev server synchronize it automatically.
+
+Use `npm version patch --no-git-tag-version` for fixes or `npm version minor --no-git-tag-version` for features, then test and commit the synchronized files. During 0.x development, incompatible changes also increment the minor version. Version 1.0.0 will mark the first stable release. Keep published version numbers immutable; development builds retain the separate development plugin ID.
 
 ## License
 
