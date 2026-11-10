@@ -1,5 +1,5 @@
 // Adobe host access is isolated from UI and LUT math. Capture is read-only.
-export function createPremiereHost(ppro,uxp){
+export function createPremiereHost(ppro,uxp,{sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms))}={}){
  const fs=uxp.storage.localFileSystem;
  return {
   async context(){
@@ -17,9 +17,20 @@ export function createPremiereHost(ppro,uxp){
    if(!Number.isFinite(height)||height>1920)throw Error('Unsupported sequence frame size');
    const file=await folder.createFile(name,{overwrite:true});
    try{
-    const ok=await ppro.Exporter.exportSequenceFrame(context.sequence,context.time,file.nativePath,folder.nativePath,width,height);
+    const ok=await ppro.Exporter.exportSequenceFrame(context.sequence,context.time,name,folder.nativePath,width,height);
     if(!ok)throw Error('Premiere did not export the reference frame');
-    return new Uint8Array(await file.read({format:uxp.storage.formats.binary}));
+    // Regular Premiere can resolve exportSequenceFrame before the PNG exists.
+    // Wait for the complete PNG terminator instead of reading an empty/partial file.
+    for(let attempt=0;attempt<50;attempt++){
+     try{
+      const exported=await folder.getEntry(name);
+      const bytes=new Uint8Array(await exported.read({format:uxp.storage.formats.binary}));
+      const end=[0,0,0,0,73,69,78,68,174,66,96,130];
+      if(bytes.length>=20&&end.every((value,i)=>bytes[bytes.length-12+i]===value))return bytes;
+     }catch{}
+     await sleep(100);
+    }
+    throw Error('Timed out waiting for the exported reference frame');
    }finally{await file.delete().catch(()=>{});}
   },
   async chooseFiles(){const entries=await fs.getFileForOpening({types:['cube'],allowMultiple:true});return entries?(Array.isArray(entries)?entries:[entries]):[];},
