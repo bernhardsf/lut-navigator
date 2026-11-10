@@ -65,3 +65,7 @@ Native follow-up: setting SVG images to `display:block` caused UXP's button cont
 ## 0.3.0 development pass — 2026-11-10
 
 See [current release status](RELEASE_STATUS.md) for automated results, core performance measurements, historical-image comparison and the regular-Premiere startup blocker. Earlier entries describe historical builds and do not imply current native verification.
+
+## 0.3.1 regular-Premiere verification — 2026-11-10
+
+33 core/adapter tests and 19 browser/simulated-host tests pass. The startup block is resolved. See [the native validation report](REGULAR_PREMIERE_VALIDATION.md) for installed-panel application, pixel comparisons, restart, undo/redo, export and folder recovery results, including the accessibility-layout failure that still prevents a stable release.

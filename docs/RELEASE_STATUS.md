@@ -1,4 +1,4 @@
-# 0.3.0 development status — 2026-11-10
+# 0.3.1 development status — 2026-11-10
 
 This is a private development build, not a verified stable release.
 
@@ -13,17 +13,21 @@ This is a private development build, not a verified stable release.
 
 ## Evidence and limits
 
-**31 core/adapter tests and 19 browser/simulated-host tests pass.** These cover library recovery, parsing/cache limits, stage/process guards, intensity transactions, unchanged selection previews and multilingual UI. A browser mock is not native validation.
+**33 core/adapter tests and 19 browser/simulated-host tests pass.** These cover library recovery, parsing/cache limits, stage/process guards, intensity transactions, unchanged selection previews and multilingual UI. A browser mock is not native validation.
 
-The Swift helper compiles, and its read-only preflight identifies regular Premiere 26 with Accessibility available. Live interaction is blocked by Premiere's startup recovery dialog: CUA app inspection repeatedly timed out; a process sample showed `DLG::SafeMode::RunSafeModeDialog`. No test project was changed during this pass. The user has been asked to dismiss/restart the host. Earlier Beta results remain historical evidence only.
+Regular Premiere **26.5.2**, English UI, macOS arm64: the installed panel applied a Creative LUT with an exact rendered match to the native fixture. Production adapters/helper passed Creative A → B → None, Technical A → None, intensity 0/50/100, project reopen, full host/helper restart, native undo/redo, and a five-second H.264 export. The 144-LUT folder restored after a full host restart. [Detailed evidence and failures](REGULAR_PREMIERE_VALIDATION.md).
 
-Release blockers:
+0.3.1 fixes the asynchronous PNG capture race, identifies Creative Intensity separately from Basic Intensity, reads Adobe's nested numeric keyframe value, sets the selected LUT's stored intensity, and uses Home → Return for None. It removes automatic section toggling: open Basic Correction or Creative yourself. Both may remain open when their menus are visible.
 
-- Actual installed-panel click → Lumetri on regular Premiere: A → B → None, both stages, intensity 0/50/100, preserved unrelated settings.
-- Save/reopen, full Premiere/helper restart, undo/redo, short video export and rendering without helper/panel.
-- Live cancellation/focus races, long dropdowns, multiple monitors, fresh-machine helper permissions and Finder launch.
-- Native folder-token recovery and new Spectrum slider behavior on regular Premiere.
-- Other host languages and Windows helper support. English macOS is the current experimental scope.
+**Not stable-release ready.** Premiere can retain stale accessibility bounds after sections collapse or expand; even hit testing and AXPress can report success at those stale positions. This caused failed menu opening in the live pass. Saving/reopening the disposable project restored valid positions and both-stage routing passed, but that is a tested recovery, not a universal guarantee. One request also returned a transient protocol-validation error; its cause is unresolved. The helper never automatically retries an application request. Inspect the effect after any error.
+
+Remaining release gates:
+
+- Resolve stale accessibility geometry and floating-panel focus behavior, and diagnose the transient protocol error.
+- Physical Spectrum intensity-slider interaction; adapter transactions passed, but the live slider drag was not completed.
+- Live cancellation/focus races, long dropdowns, multiple monitors, fresh-machine permissions and Finder launch.
+- Broader unrelated-effect/settings preservation, complex timelines, other host languages, HDR/log/color-managed previews and Windows support.
+- Reliable project-wide LUT dependency inventory and full grid virtualization.
 
 ## Preview comparison
 
@@ -34,7 +38,7 @@ Read-only comparison against existing November 8 Beta 27.1 PNG fixtures, Direct 
 | Creative A | 1 | 0.02561 | 0 / 294,912 |
 | Creative B | 1 | 0.02430 | 0 / 294,912 |
 
-No vendor LUTs or project captures are committed. These comparisons do not validate HDR, log transforms, color-managed sequences, interpolation differences on arbitrary LUTs, or new regular-Premiere output. Reproduce with `node scripts/compare-preview.mjs source.png look.cube premiere.png`.
+No vendor LUTs or project captures are committed. These comparisons do not validate HDR, log transforms, color-managed sequences, interpolation differences on arbitrary LUTs, or arbitrary regular-Premiere sequences. Regular-host fixture metrics are in the detailed validation report. Reproduce with `node scripts/compare-preview.mjs source.png look.cube premiere.png`.
 
 ## Synthetic performance
 

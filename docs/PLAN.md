@@ -2,7 +2,7 @@
 
 **Product:** an Adobe Premiere Pro UXP panel. The customized existing panel is the approved visual reference (see DESIGN_REFERENCE.md). The browser exists only as a test harness; no standalone dashboard redesign.
 
-**Application research (2026-11-08):** The SDK setter failed. The independent [UI helper](../experiments/lumetri-ui-helper/README.md) now changes installed Creative Looks through native Lumetri with guarded project/clip identity, short leases and accessible control discovery. Live UXP-adapter tests passed A → B → None, project reopen and wrong-path rejection with exact rendered matches. Panel integration is opt-in under Details; click wiring is covered by a simulated-host test, but physical installed-panel clicks remain unverified. Validate that final path, large menus, focus/cancel races, undo/export, full helper restart and broader host/layout support before release. Technical/Input LUT remains manual. The older SDK probe remains read-only.
+**Current native status (2026-11-10, v0.3.1):** regular Premiere 26.5.2 passed a physical installed-panel Creative click, Technical routing, None reset, numeric Creative intensity, project reopen, full host/helper restart, undo/redo, short export and remembered-folder recovery. The [native validation report](REGULAR_PREMIERE_VALIDATION.md) records exact evidence. This remains experimental: stale accessibility positions after layout changes, a transient protocol failure, physical slider drag, long menus and focus/cancel races still need work. Automatic section toggling was removed; the user opens the relevant Lumetri section. The old SDK probe stays read-only.
 
 ## Accepted product decisions
 
@@ -64,3 +64,7 @@ The panel and browser now show v0.2.0 beside the title. Package metadata drives 
 ## 0.3.0 follow-up — 2026-11-10
 
 Persistent locations, lazy bounded LUT loading, optimized interpolation, native preview intensity, clean reference import, regular-host recognition, experimental Technical routing and guarded numeric intensity are implemented. Versioned helper packaging/preflight and synthetic benchmarks are available. See RELEASE_STATUS.md for measurements and remaining native release gates. Live testing is blocked by the installed regular Premiere startup recovery dialog. Project-wide used-LUT export remains blocked on a reliable dependency inventory; no selection-history substitute was added. Grid virtualization, Windows and other host locales remain unfinished.
+
+## 0.3.1 follow-up — 2026-11-10
+
+Fixed completed-PNG capture readiness, Creative-section parameter identification and nested numeric readback, stored intensity application, and None-menu reset. Regular-host verification now replaces the previous startup blocker. The successful fixture does not establish general layout reliability; stale Adobe accessibility bounds remain a release blocker. Full grid virtualization and authoritative project-used-LUT export remain future work rather than completed features.

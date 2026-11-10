@@ -2,9 +2,11 @@
 
 Independent macOS helper that selects an **installed Technical or Creative LUT** through Premiere's actual Lumetri dropdown. Premiere renders the effect; this does not add a custom color effect or use the failed SDK menu setter.
 
-## 0.3.0 changes and validation boundary
+## 0.3.1 validation boundary
 
-Protocol 2 recognizes regular Premiere 26 (`com.adobe.PremierePro.26`) and Beta 27, binds each command to its advertised process, and adds Technical routing. The panel can set numeric Creative intensity after a confirmed Creative selection; it refuses keyframed values. These additions compile and pass simulated tests but have **not passed live regular-Premiere verification**. Premiere is currently blocked in its startup recovery dialog. See [release status](../../docs/RELEASE_STATUS.md).
+Protocol 2 recognizes regular Premiere 26 (`com.adobe.PremierePro.26`) and Beta 27 and binds each command to its advertised process. Regular Premiere 26.5.2 passed installed-panel Creative application, Technical routing, None reset, intensity adapter transactions, save/reopen, restart, undo/redo and short export checks. See [measured results and remaining failures](../../docs/REGULAR_PREMIERE_VALIDATION.md).
+
+**Experimental:** Premiere can report stale accessibility positions after layout/section changes. The helper no longer toggles sections automatically. Open the desired Basic Correction or Creative section yourself, keep its dropdown visible, and inspect the effect after errors. Both sections may remain open. Reopening the disposable project restored correct positions in testing; this does not make arbitrary layouts reliable. A transient protocol failure and physical slider interaction remain unresolved validation items.
 
 From the repo, run `npm run helper:check` for a read-only host/Accessibility preflight, `npm run helper:start` to build/run, or `npm run package:helper` for a versioned development ZIP. Control-C stops the foreground process. A menu-bar **LUT** item provides Show connection folder, Accessibility settings and Quit; it never grants permission itself. The default bridge is `~/Library/Application Support/LUT Navigator/bridge`. Connect to that folder from panel Details. Explicit `--serve` overrides still work.
 
@@ -12,7 +14,7 @@ The ZIP is ad-hoc signed, not notarized. Finder launch and first-run onboarding 
 
 ## Historically tested scope
 
-Tested on macOS 15.7.5 arm64, **Premiere Pro Beta 27.1.0 with English host UI**, one selected timeline video clip, Motion + Opacity + exactly one existing Lumetri effect. Show that clip in Effect Controls with Lumetri expanded. Keep its controls visible and unobstructed. The helper can collapse Basic and expand Creative, but cannot create the effect.
+Tested on macOS 15.7.5 arm64, **Premiere Pro Beta 27.1.0 with English host UI**, one selected timeline video clip, Motion + Opacity + exactly one existing Lumetri effect. Show that clip in Effect Controls with Lumetri expanded. Keep its controls visible and unobstructed. Open the desired Lumetri section yourself. The helper cannot create the effect.
 
 Only uniquely named `.cube` / `.look` files already registered in the requested Premiere menu are eligible. Creative uses these roots; Technical uses the corresponding `LUTs/Technical` directories:
 
@@ -33,7 +35,7 @@ node experiments/lumetri-ui-helper/build.mjs
 
 Keep this process running; Control-C stops it. No administrator installation, launch agent, network listener or Adobe SDK is used. The build is ad-hoc signed, not a notarized release. Accessibility authorization must already be available to the launching process/helper; the helper never changes permission settings or accepts prompts. Independent Finder launch and first-run permission onboarding remain untested.
 
-1. In a **disposable saved project**, select one clip with one native Lumetri effect. Show its timeline Effect Controls.
+1. In a **disposable saved project**, select one clip with one native Lumetri effect. Show its timeline Effect Controls and open the desired Lumetri section.
 2. With Creative Look set to None, capture an ungraded reference in LUT Navigator and import the installed Creative LUT folder. Captures include existing effects; this helper does not improve preview color matching.
 3. Open **Details → Connect Lumetri helper**. In the folder picker, choose the repository's `.local/lumetri-ui/bridge` directory (Cmd-Shift-G can enter the full path).
 4. The panel locks its reference frame. Thumbnail clicks request the active stage’s native LUT selection; **No LUT / Original** requests None in that slot. Only the requested stage is targeted. The helper brings Premiere forward once; subsequent focus loss stops input.
@@ -51,6 +53,4 @@ The local bridge contains project/media paths for identity checks. It is ignored
 
 ## Validation
 
-Live UXP adapter → Swift helper → native Lumetri passed A → B replacement, None reset, save/project reopen and invalid-path rejection. Decoded RGB captures exactly matched native UI references (maximum difference 0). The effect count remained one Lumetri. The new helper's full Premiere restart, video export, undo/redo, large-menu and multi-monitor coverage remain pending.
-
-The bundled panel's connect/click/clear/cancel/disconnect wiring and stable thumbnails pass a **simulated-host browser test**. A physical thumbnail click in the installed floating UXP panel has not yet been verified end to end; the live tests invoked the same bridge adapter from the developer test panel. See [research results](../../docs/LUMETRI_RESEARCH.md#guarded-ui-helper--2026-11-08).
+See the [regular-Premiere report](../../docs/REGULAR_PREMIERE_VALIDATION.md) for current evidence, observed failures and remaining checks. Earlier Beta results are historical evidence only. Successful dropdown readback is not a per-click pixel validation; the test suite separately compared rendered frames and saved projects.
