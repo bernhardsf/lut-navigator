@@ -18,13 +18,13 @@ async function compile(){
  html=html.replace(/<div class="pipeline">[\s\S]*?<\/div>/,'<div class="pipeline" hidden></div>');
  html=html.replace(/<div class="harness-only">[\s\S]*?<\/div>/,'').replace(/<canvas[\s\S]*?<\/canvas>/,'').replace(/<input[^>]*type="file"[^>]*>/g,'');
  html=html.replace(/<details class="advanced">/,'<div class="advanced">').replace(/<summary>[\s\S]*?<\/summary>/,'').replace('</details>','</div>');
- await build({entryPoints:['src/uxp/main.js'],bundle:true,platform:'browser',format:'cjs',target:'es2020',external:['uxp','premierepro'],outfile:'dist/index.js'});
+ await build({entryPoints:['src/uxp/main.js'],bundle:true,platform:'browser',format:'cjs',target:'es2020',external:['uxp','premierepro','os'],outfile:'dist/index.js'});
  await cp('src/icons','dist/src/icons',{recursive:true});
  await cp('assets','dist/assets',{recursive:true});
  // Native builds always use the compact layout. Avoid body-class selector invalidation in UXP.
  await writeFile('dist/index.html',html);await writeFile('dist/style.css',(await readFile('style.css','utf8')).replace(/(?<![\w-])button(?=[\s.:#\[>,{])/g,'sp-action-button').replace(/\.preview-sizing input/g,'.preview-sizing sp-slider').replaceAll('.compact-panel ','').replaceAll('body.host-uxp','body').replaceAll('.host-uxp ','').replaceAll('.host-uxp{','body{'));await copyFile('manifest.json','dist/manifest.json');
  await copyFile('LICENSE','dist/LICENSE');
- const licenses=[];for(const name of ['fast-png','fflate','iobuffer','@adobe/spectrum-css-workflow-icons']){try{const license=await readFile(`node_modules/${name}/LICENSE`,'utf8');licenses.push(`${name}\n${license}`);}catch{const license=await readFile(`node_modules/${name}/LICENSE.txt`,'utf8');licenses.push(`${name}\n${license}`);}}
+ const licenses=[];for(const name of ['@noble/hashes','fast-png','fflate','iobuffer','@adobe/spectrum-css-workflow-icons']){try{const license=await readFile(`node_modules/${name}/LICENSE`,'utf8');licenses.push(`${name}\n${license}`);}catch{const license=await readFile(`node_modules/${name}/LICENSE.txt`,'utf8');licenses.push(`${name}\n${license}`);}}
  licenses.push(await readFile('src/icons/COPYRIGHT','utf8'));
  licenses.push('text-encoding\n'+await readFile('node_modules/text-encoding/LICENSE.md','utf8'));
  await writeFile('dist/THIRD_PARTY_LICENSES.txt',licenses.join('\n\n'));

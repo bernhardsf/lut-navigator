@@ -1,0 +1,20 @@
+import{test}from'node:test';import assert from'node:assert/strict';import{createNativeColor,COLOR_MATCH}from'../src/adapters/native-color.js';
+function fixture(){
+ const state={matches:['AE.ADBE Opacity','AE.ADBE Motion'],track:0,selection:1,appends:0,transactions:[],writes:0};
+ const params=[...['Technical','Creative'].flatMap(s=>Array.from({length:8},(_,i)=>({displayName:s+' asset '+(i+1),n:0}))),{displayName:'Creative intensity',n:100}].map(p=>Object.assign(p,{isTimeVarying:async()=>!!p.animated,getStartValue:async()=>({value:{value:p.n}}),createKeyframe:n=>({value:n}),createSetValueAction:k=>()=>{p.n=k.value;state.writes++;}}));
+ const chain={getComponentCount:async()=>state.matches.length,getComponentAtIndex:async i=>({getMatchName:async()=>state.matches[i],getParamCount:async()=>params.length,getParam:async j=>params[j]}),createAppendComponentAction:()=>()=>{state.matches.push(COLOR_MATCH);state.appends++;}};
+ const item={getComponentChain:async()=>chain,getTrackIndex:async()=>state.track,getStartTime:async()=>({ticks:0}),getEndTime:async()=>({ticks:10}),getProjectItem:async()=>({getMediaFilePath:async()=>'/fixture.png'})};
+ const sequence={guid:'fixture',getSelection:async()=>({getTrackItems:async()=>Array(state.selection).fill(item)})};
+ const project={path:'/fixture.prproj',getActiveSequence:async()=>sequence,lockedAccess:fn=>fn(),executeTransaction:(fn,label)=>{const actions=[];fn({addAction:a=>actions.push(a)});actions.forEach(a=>a());state.transactions.push(label);return true;}};
+ const pp={Project:{getActiveProject:async()=>project},ClipProjectItem:{cast:x=>x},VideoFilterFactory:{createComponent:async()=>({})}};
+ const assets={put:async lut=>Array(8).fill(lut.word)};
+ const engine=createNativeColor({ppro:pp,assets,loadLut:async item=>item});return{state,params,engine,assets};
+}
+test('adds once, replaces each stage, clears only the requested stage',async()=>{
+ const{engine,state,params}=fixture();await engine.apply({word:11,name:'T'},'technical');await engine.apply({word:22,name:'C',strength:.5},'creative');assert.equal(state.appends,1);assert.equal(params[0].n,11);assert.equal(params[8].n,22);assert.equal(params[16].n,50);
+ await engine.apply({word:33,name:'C2'},'creative');assert.equal(params[8].n,33);await engine.apply(null,'creative');assert.equal(params[8].n,0);assert.equal(params[0].n,11);assert.equal(state.appends,1);
+});
+test('original on a clip without an effect makes no project changes',async()=>{const{engine,state}=fixture();await engine.apply(null,'creative');assert.equal(state.appends,0);assert.equal(state.writes,0);});
+test('rejects selection changes while assets are written',async()=>{const{engine,state,assets}=fixture();assets.put=async()=>{state.track=1;return Array(8).fill(1);};await assert.rejects(engine.apply({word:1},'creative'),/selection changed/);assert.equal(state.appends,0);});
+test('rejects duplicate effects and multiple selected clips',async()=>{const{engine,state}=fixture();state.selection=2;await assert.rejects(engine.apply({word:1},'creative'),/exactly one/);state.selection=1;state.matches.push(COLOR_MATCH,COLOR_MATCH);await assert.rejects(engine.apply({word:1},'creative'),/more than one/);assert.equal(state.writes,0);});
+test('intensity checks target, external LUT changes and animation',async()=>{const{engine,state,params}=fixture();const r=await engine.apply({word:1},'creative');await engine.setIntensity(37,r.fingerprint);assert.equal(params[16].n,37);state.track=1;await assert.rejects(engine.setIntensity(20,r.fingerprint),/Reapply/);state.track=0;params[8].n=2;await assert.rejects(engine.setIntensity(20,r.fingerprint),/outside the panel/);params[8].n=1;params[16].animated=true;await assert.rejects(engine.setIntensity(20,r.fingerprint),/Animated/);assert.equal(params[16].n,37);});
