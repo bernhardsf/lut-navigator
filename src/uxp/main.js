@@ -41,7 +41,7 @@ async function selectItem(item){
  slots[role]=item;if(item){item.usedAt=Date.now();persist(item);}syncSelection();paintSelection();
  if(!lumetriBridge){status(item?'Preview only · This LUT has not been applied in Premiere.':'Preview selection cleared. The project is unchanged.');return;}
  const applyingRole=role;selectionBusy=true;status('Selecting LUT in Lumetri…');
- try{if(applyingRole==='creative')confirmedCreative=null;const target=await lumetriTarget(ppro);const result=await lumetriBridge.apply(item,applyingRole);if(applyingRole==='creative'&&item)confirmedCreative={path:item.path,fingerprint:target.fingerprint};status(applyingRole==='creative'?'Lumetri Creative Look: {name}':'Lumetri Input LUT: {name}',{name:result.look});}
+ try{if(applyingRole==='creative')confirmedCreative=null;const target=await lumetriTarget(ppro);const result=await lumetriBridge.apply(item,applyingRole);if(applyingRole==='creative'&&item){await setCreativeIntensity(ppro,item.strength*100,target.fingerprint);confirmedCreative={path:item.path,fingerprint:target.fingerprint};}status(applyingRole==='creative'?'Lumetri Creative Look: {name}':'Lumetri Input LUT: {name}',{name:result.look});}
  catch(error){failures++;status('Lumetri selection stopped: {reason}',{reason:error.message});}finally{selectionBusy=false;syncIntensity();}
 }
 function setupLumetriHelper(){
