@@ -2,14 +2,14 @@
   "manifestVersion": 5,
   "id": "com.bernhardsf.lutnavigator.dev",
   "name": "LUT Navigator (Development)",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "main": "index.html",
   "host": {
     "app": "premierepro",
     "minVersion": "26.0.0"
   },
   "requiredPermissions": {
-    "localFileSystem": "request",
+    "localFileSystem": "fullAccess",
     "clipboard": "readAndWrite",
     "launchProcess": {
       "schemes": [
