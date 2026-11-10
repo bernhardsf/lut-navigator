@@ -60,14 +60,27 @@ export function renderPixels(pixels, stages) {
     if(!Number.isFinite(amount)||amount<0||amount>1)throw Error('Preview intensity must be between 0 and 1');
     return {lut,amount};
   });
+  // Avoid allocating RGB, corner and coordinate arrays for every pixel.
+  const compiled=pipeline.map(({lut,amount})=>({lut,amount,n:lut.size,s:lut.size-1}));
   for (let i=0;i<pixels.length;i+=4) {
-    let color=[pixels[i]/255,pixels[i+1]/255,pixels[i+2]/255];
-    for (const {lut,amount} of pipeline) {
+    let r=pixels[i]/255,g=pixels[i+1]/255,b=pixels[i+2]/255;
+    for(const {lut,amount,n,s} of compiled){
       if(amount===0)continue;
-      const graded=sample(lut,color);
-      color=amount===1?graded:color.map((value,c)=>value+(graded[c]-value)*amount);
+      const lo=lut.domainMin,hi=lut.domainMax,v=lut.values;
+      const x=Math.max(0,Math.min(1,(r-lo[0])/(hi[0]-lo[0])))*s;
+      const y=Math.max(0,Math.min(1,(g-lo[1])/(hi[1]-lo[1])))*s;
+      const z=Math.max(0,Math.min(1,(b-lo[2])/(hi[2]-lo[2])))*s;
+      const ix=Math.floor(x),iy=Math.floor(y),iz=Math.floor(z),fx=x-ix,fy=y-iy,fz=z-iz;
+      const base=3*(ix+n*iy+n*n*iz),dx=ix<s?3:0,dy=iy<s?3*n:0,dz=iz<s?3*n*n:0;
+      let rr=0,gg=0,bb=0;
+      for(let c=0;c<8;c++){
+        const offset=base+(c&1?dx:0)+(c&2?dy:0)+(c&4?dz:0);
+        const weight=(c&1?fx:1-fx)*(c&2?fy:1-fy)*(c&4?fz:1-fz);
+        rr+=weight*v[offset];gg+=weight*v[offset+1];bb+=weight*v[offset+2];
+      }
+      r=amount===1?rr:r+(rr-r)*amount;g=amount===1?gg:g+(gg-g)*amount;b=amount===1?bb:b+(bb-b)*amount;
     }
-    for(let c=0;c<3;c++) output[i+c]=Math.round(color[c]*255);
+    output[i]=Math.round(r*255);output[i+1]=Math.round(g*255);output[i+2]=Math.round(b*255);
   }
   return output;
 }

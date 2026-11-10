@@ -21,3 +21,12 @@ test('creative intensity blends after technical conversion and preserves alpha',
  assert.deepEqual([...renderPixels(input,[technical,{lut:creative,amount:1}])],[127,191,223,123]);
  for(const amount of [NaN,-1,2,Infinity])assert.throws(()=>renderPixels(input,[{lut:creative,amount}]));
 });
+
+test('optimized renderer matches scalar trilinear reference across domains and intensity',()=>{
+ const lut=parseCube('DOMAIN_MIN -0.2 -0.1 -0.3\nDOMAIN_MAX 1.2 1.1 1.3\n'+makeCube('nonlinear',([r,g,b])=>[r*g,1-b,r*.3+g*.7],9));
+ const pixels=Uint8ClampedArray.from({length:4096},(_,i)=>(i*73+Math.floor(i/7))%256);
+ for(const amount of [0,.37,1]){
+  const actual=renderPixels(pixels,[{lut,amount}]);
+  for(let i=0;i<pixels.length;i+=4){const rgb=[pixels[i]/255,pixels[i+1]/255,pixels[i+2]/255],graded=sample(lut,rgb);for(let c=0;c<3;c++)assert.ok(Math.abs(actual[i+c]-Math.round(255*(rgb[c]+(graded[c]-rgb[c])*amount)))<=1);assert.equal(actual[i+3],pixels[i+3]);}
+ }
+});
