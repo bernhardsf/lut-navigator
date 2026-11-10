@@ -9,9 +9,11 @@ An Adobe Premiere Pro UXP extension for comparing `.cube` LUTs on the current se
 - Lock the reference frame, hold to compare the original, and render visible previews or the whole collection.
 - Compact panel with English, Japanese, Spanish and German interfaces.
 
-**Development build · v0.3.1:** folder/file access is remembered across reloads. Details contains rescan/remove controls and clean reference PNG import. Creative intensity works in previews; captures include existing effects.
+**Experimental v0.4.0:** select one timeline video clip and click a LUT. Our independent **LUT Navigator Color** native effect is added if needed, then updated directly through the API—no dropdown clicks or Accessibility helper. Technical and Creative stages and Creative intensity are supported.
 
-With the optional [macOS Lumetri helper](experiments/lumetri-ui-helper/README.md) connected, select one timeline clip and click an installed LUT: **Lumetri Color is added if missing, or reused if present**, then the Technical/Input LUT or Creative/Look is selected. Tested in English Premiere 26.5.2, including rendered output and save/reopen from a clip without Lumetri. The helper remains experimental: only uniquely named installed LUTs and a simple Motion/Opacity/Lumetri chain are supported; long menus and some layouts can fail. Disconnected clicks explicitly report “Not applied.” See [release status](docs/RELEASE_STATUS.md).
+Tested in regular Premiere 26.5.2 on Apple silicon: actual thumbnail application, rendered frames, stage replacement/reset, intensity, save/reopen and a ProRes export. This is a CPU development build; HDR, wider host support and production performance remain unverified. [Validation and limits](docs/NATIVE_COLOR_VALIDATION.md).
+
+Install the [native effect](native/color/README.md) as well as the panel. Projects depend on the effect and its LUT asset library; copy both when moving to another computer. No LUT packs are included.
 
 ## Build and test
 

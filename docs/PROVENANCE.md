@@ -32,3 +32,8 @@ Spanish and German translations are newly authored in src/locales.js alongside t
 ## Native Lumetri UI bridge (2026-11-08)
 
 `experiments/lumetri-ui-helper` and `src/adapters/lumetri-ui.js` are newly authored implementations using macOS Accessibility/Quartz APIs and the existing Premiere UXP API. UI structure was observed in the installed host. No LULU code, Adobe SDK headers, third-party helper implementation, LUT pack or private test project is included. Native test captures and local bridge identity data remain under ignored `.local` paths.
+
+
+## LUT Navigator Color — 2026-11-10
+
+`native/color`, the binary asset serializer and direct UXP adapter were newly authored for this project. LUT evaluation implements the same public 3D-table math as our independent JS core. Adobe SDK headers were downloaded from the official developer console and used externally to compile the effect; no SDK headers or sample source are committed. No LULU effect binary, source, registry format or LUT pack is included. The vendor implementation was previously examined to explain its architecture; this is an independent implementation, not a claim of formal clean-room development. `@noble/hashes@1.8.0` (MIT) supplies SHA-256, with its license included in panel distributions. macOS CommonCrypto supplies the native checksum.

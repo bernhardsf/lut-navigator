@@ -207,3 +207,8 @@ Seven new adapter tests cover identity changes, cancellation, expired health, wr
 **Not yet verified:** physical thumbnail clicks in the installed floating panel (the automation surface exposed only the main project window); independently launched helper Accessibility onboarding; new-helper full Premiere restart; large/offscreen lists; unrelated grade preservation beyond this fixture; UI focus/cancel races in a live session; undo/redo, video export, multiple monitors, stable Premiere, other host languages, Technical LUT and intensity. The earlier manual-UI test passed a full Premiere restart, but that does not substitute for testing this helper's lifecycle.
 
 Result: a working, narrowly validated native application route and opt-in panel integration, **not a production-ready universal Lumetri API**. The helper's normal acknowledgment is dropdown readback; frame comparison was performed separately for the acceptance tests. Setup and guards are documented in the [helper README](../experiments/lumetri-ui-helper/README.md).
+
+
+## Configured component copy — 2026-11-10
+
+Copying an existing, genuinely graded Lumetri Component through UXP append preserves rendered pixels and survives save/reopen in regular Premiere 26.5.2. It still requires a configured donor for each LUT and does not prove first-time LUT loading without UI. See [the experiment and independent-effect validation](NATIVE_COLOR_VALIDATION.md).

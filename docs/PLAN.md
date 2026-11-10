@@ -2,7 +2,7 @@
 
 **Product:** an Adobe Premiere Pro UXP panel. The customized existing panel is the approved visual reference (see DESIGN_REFERENCE.md). The browser exists only as a test harness; no standalone dashboard redesign.
 
-**Current native status (2026-11-10, v0.3.2):** the connected thumbnail path now adds missing native Lumetri in an undo transaction and reuses an existing effect. The helper opens the requested Basic/Creative section and verifies it before selecting a LUT. Actual regular-Premiere adapter tests started with no Lumetri and changed rendered pixels in both stages; save/reopen matched exactly. Extra effects, multiple selections, duplicate installed names and unsupported layouts are rejected. Long-menu failures and broader layout/focus validation remain open. See the [native validation report](REGULAR_PREMIERE_VALIDATION.md).
+**Current native status (2026-11-10, v0.4.0):** independent LUT Navigator Color effect and direct UXP application replace UI-driven Lumetri selection as the default. Actual panel click, CPU rendering, both stages, intensity, project reopen and ProRes export passed on macOS Premiere 26.5.2. See [validation](NATIVE_COLOR_VALIDATION.md). CPU performance, color management, portability UI and additional platforms remain release gates. Historical milestones below describe earlier iterations; their manual Lumetri path is no longer the default.
 
 ## Accepted product decisions
 

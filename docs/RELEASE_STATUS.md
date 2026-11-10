@@ -1,3 +1,9 @@
+# v0.4.0 native color development build
+
+The default panel now uses the independent native LUT Navigator Color effect. Install it alongside the panel. No Accessibility helper is needed. See [current validation and remaining gates](NATIVE_COLOR_VALIDATION.md) and [installation/asset portability](../native/color/README.md). Repository remains private.
+
+## Historical status
+
 # 0.3.2 development status — 2026-11-10
 
 This is a private development build, not a verified stable release.
