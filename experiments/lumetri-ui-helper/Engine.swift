@@ -65,7 +65,16 @@ final class Engine {
         guard matches.count==1,matches[0]==requested else {throw Failure("installed-lut","Choose a uniquely named LUT from Adobe’s installed \(directory) folder. Arbitrary folders and duplicate names are not supported.")}
     }
     func guardLease(foreground:Bool=true) throws {
-        let lease=try readJSON(bridge.appendingPathComponent("lease.json"),as:Lease.self)
+        // UXP overwrites its lease file in place. A reader can briefly observe
+        // an empty/partial JSON document during renewal. Retry only this read;
+        // never replay input, and still validate the original expiry below.
+        var snapshot: Lease?
+        for attempt in 0..<4 {
+            snapshot=try? readJSON(bridge.appendingPathComponent("lease.json"),as:Lease.self)
+            if snapshot != nil { break }
+            if attempt<3 { Thread.sleep(forTimeInterval:0.01) }
+        }
+        guard let lease=snapshot else {throw Failure("target-changed","Cannot validate the current selection lease. No further input was sent.")}
         guard request.expires>now(), lease.expires>now(), lease.expires-now()<2500,
               lease.id==request.id,lease.fingerprint==request.fingerprint else {throw Failure("target-changed","Selection changed, request expired, or the panel disconnected.")}
         if foreground && NSWorkspace.shared.frontmostApplication?.processIdentifier != app.processIdentifier {
@@ -139,10 +148,15 @@ final class Engine {
         AXUIElementPerformAction(w,kAXRaiseAction as CFString)
         Thread.sleep(forTimeInterval:0.2)
         try guardLease()
-        // Premiere 26 can retain stale AX bounds for disclosure buttons after a
-        // section collapses, even when hit testing and AXPress report success.
-        // Never click those coordinates. The user opens the desired section;
-        // both sections may remain open and their LUT menus are matched in order.
+        let (basic, creative, _) = try lumetriControls()
+        let section = request.stage == "technical" ? basic : creative
+        if value(section) != "Selected" {
+            try click(section)
+            let (openedBasic, openedCreative, _) = try lumetriControls()
+            guard value(request.stage == "technical" ? openedBasic : openedCreative) == "Selected" else {
+                throw Failure("layout", "Premiere did not open the requested Lumetri section. No LUT was applied.")
+            }
+        }
         let menu=try combo()
         let names=children(menu).map{desc($0)}.filter{!$0.isEmpty}
         let target=request.lut ?? "None"
@@ -179,6 +193,14 @@ final class Engine {
             }
             Thread.sleep(forTimeInterval:0.2)
             guard value(try combo())==target else {throw Failure("readback","Premiere did not confirm the requested Look. Inspect Lumetri before retrying.")}
+            // Restore the browser after the verified selection: bringing the
+            // project forward must not leave a floating LUT panel hidden behind it.
+            let panels=children(root).filter { panel in
+                children(panel).contains { page in
+                    children(page).contains { desc($0)=="LUT Navigator" }
+                }
+            }
+            if panels.count==1 { AXUIElementPerformAction(panels[0],kAXRaiseAction as CFString) }
             return ["state":"selected","look":target,"stage":request.stage]
         } catch {
             // Never send Escape into a timeline or another app after losing popup focus.
