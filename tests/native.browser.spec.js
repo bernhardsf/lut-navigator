@@ -2,9 +2,9 @@ import {APP_VERSION} from '../src/version.js';
 import {test,expect} from '@playwright/test';
 import {readFile} from 'node:fs/promises';
 // Simulated Adobe APIs verify the bundled native entrypoint, not UXP compatibility.
-async function openNative(page,count=1,helper=false){
+async function openNative(page,count=1,helper=false,hasLumetri=true){
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
- await page.addInitScript(({count,helper})=>{
+ await page.addInitScript(({count,helper,hasLumetri})=>{
   let png;
   delete window.TextEncoder;delete window.TextDecoder;
   const cube='LUT_3D_SIZE 2\n0 0 0\n1 0 0\n0 1 0\n1 1 0\n0 0 1\n1 0 1\n0 1 1\n1 1 1';
@@ -13,15 +13,15 @@ async function openNative(page,count=1,helper=false){
   window.nativeIntensity=12;window.intensityWrites=[];
   const intensity={displayName:'Intensity',isTimeVarying:()=>false,getStartValue:()=>({value:{value:window.nativeIntensity}}),createKeyframe:value=>({value}),createSetValueAction:key=>()=>{window.nativeIntensity=key.value;window.intensityWrites.push(key.value);}};
   const params=[{displayName:'Basic Correction'},{displayName:'Intensity'},{displayName:'Creative'},intensity,{displayName:'Curves'}];
-  const matches=['AE.ADBE Opacity','AE.ADBE Motion','AE.ADBE Lumetri'];
-  const clip={getName:async()=> 'Test clip',getTrackIndex:async()=>0,getStartTime:async()=>({ticks:'0'}),getEndTime:async()=>({ticks:'100'}),getProjectItem:async()=>({getMediaFilePath:async()=>'/test/reference.png'}),getComponentChain:async()=>({getComponentCount:async()=>3,getComponentAtIndex:async i=>({getMatchName:async()=>matches[i],getParamCount:()=>params.length,getParam:j=>params[j]})})};
+  const matches=['AE.ADBE Opacity','AE.ADBE Motion',...(hasLumetri?['AE.ADBE Lumetri']:[])];window.nativeEffects=matches;window.appendedEffects=0;
+  const clip={getName:async()=> 'Test clip',getTrackIndex:async()=>0,getStartTime:async()=>({ticks:'0'}),getEndTime:async()=>({ticks:'100'}),getProjectItem:async()=>({getMediaFilePath:async()=>'/test/reference.png'}),getComponentChain:async()=>({getComponentCount:async()=>matches.length,createAppendComponentAction:component=>()=>{matches.push(component.matchName);window.appendedEffects++;},getComponentAtIndex:async i=>({getMatchName:async()=>matches[i],getParamCount:()=>params.length,getParam:j=>params[j]})})};
   sequence.getSelection=async()=>({getTrackItems:async()=>[clip]});
-  const ppro={Project:{getActiveProject:async()=>({path:'/test/project.prproj',getActiveSequence:async()=>sequence,lockedAccess:fn=>fn(),executeTransaction:fn=>{fn({addAction:a=>a()});return true;}})},ClipProjectItem:{cast:x=>x},Exporter:{exportSequenceFrame:async()=>true}};
+  const ppro={VideoFilterFactory:{createComponent:async matchName=>({matchName})},Project:{getActiveProject:async()=>({path:'/test/project.prproj',getActiveSequence:async()=>sequence,lockedAccess:fn=>fn(),executeTransaction:fn=>{fn({addAction:a=>a()});return true;}})},ClipProjectItem:{cast:x=>x},Exporter:{exportSequenceFrame:async()=>true}};
   const bridgeFiles={};window.helperRequests=[];window.helperAcknowledge=true;
   const bridgeFolder={getEntry:async name=>({read:async()=>JSON.stringify(name==='health.json'?{protocol:2,hostPid:42,ready:true,timestamp:Date.now(),stages:['creative','technical'],host:'com.adobe.PremierePro.26'}:bridgeFiles[name])}),createFile:async name=>({write:async text=>{const data=JSON.parse(text);bridgeFiles[name]=data;if(name==='request.json'){window.helperRequests.push(data);if(window.helperAcknowledge)bridgeFiles['result.json']={id:data.id,state:'selected',stage:data.stage,look:data.lut??'None'};}}})};
   const uxp={shell:{openExternal:async url=>{window.openedProjectUrl=url;return '';}},entrypoints:{setup:definition=>{if(typeof definition.plugin.create!=='function')throw Error('Missing plugin create lifecycle');setTimeout(()=>{definition.plugin.create();const c=document.createElement('canvas');c.width=8;c.height=4;const context=c.getContext('2d');context.fillStyle='red';context.fillRect(0,0,8,4);png=Uint8Array.from(atob(c.toDataURL().split(',')[1]),x=>x.charCodeAt(0));definition.panels.navigator.show();},0);}},storage:{formats:{binary:'binary'},localFileSystem:{getTemporaryFolder:async()=>({nativePath:'/temp',getEntry:async()=>({read:async()=>png.buffer}),createFile:async()=>({nativePath:'/temp/frame.png',read:async()=>png.buffer,delete:async()=>{}})}),createPersistentToken:async entry=>entry.nativePath,getEntryForPersistentToken:async token=>token==='/test'?({name:'test',nativePath:'/test',isFolder:true,getEntries:async()=>files()}):files().find(file=>file.nativePath===token),getFolder:async()=>helper?bridgeFolder:({name:'test',nativePath:'/test',isFolder:true,getEntries:async()=>files()}),getFileForOpening:async()=>files()}}};
   window.require=name=>name==='uxp'?uxp:ppro;
- },{count,helper});
+ },{count,helper,hasLumetri});
  await page.route('**/native-test',route=>route.fulfill({contentType:'text/html',body:readFileSyncHTML}));
  await page.route('**/index.js',async route=>route.fulfill({contentType:'text/javascript',body:await readFile('dist/index.js','utf8')}));
  await page.route('**/style.css',async route=>route.fulfill({contentType:'text/css',body:await readFile('dist/style.css','utf8')}));
@@ -113,7 +113,7 @@ test('native thumbnail wiring applies only when connected, keeps previews, clear
  await page.locator('.lumetri-helper-settings sp-action-button').nth(1).click();
  await expect(page.locator('#status')).toContainText('Lumetri selection stopped: Lumetri selection cancelled');
  await page.locator('.lumetri-helper-settings sp-action-button').first().click();await look.click();
- await expect(page.locator('#status')).toContainText('Preview only');
+ await expect(page.locator('#status')).toContainText('Not applied');
  expect(await page.evaluate(()=>window.helperRequests.length)).toBe(4);expect(errors).toEqual([]);
 });
 
@@ -128,4 +128,20 @@ test('native creative intensity only changes the selected thumbnail and survives
  const slider=page.locator('.card-strength sp-slider');await slider.evaluate(el=>{el.value=37;el.dispatchEvent(new Event('input'));el.dispatchEvent(new Event('change'));});await expect(page.locator('.intensity-value')).toHaveText('37%');
  expect(await page.evaluate(()=>document.querySelectorAll('.choose img')[0].src===window.otherImage)).toBe(true);
  await page.reload();await expect(page.locator('.card')).toHaveCount(3);await page.locator('.choose').nth(1).click();await expect(slider).toHaveJSProperty('value',37);await page.locator('[data-lut-role=technical]').click();await expect(slider).toHaveCount(0);
+});
+
+
+test('native thumbnail creates missing Lumetri once and reuses it',async({page})=>{
+ const errors=await openNative(page,1,true,false);
+ await expect(page.locator('#source-label')).toContainText('Current sequence frame');
+ await page.locator('#import').click();
+ const look=page.locator('.card').nth(1).locator('.choose');
+ await look.click();await expect(page.locator('#status')).toContainText('Not applied');
+ expect(await page.evaluate(()=>window.appendedEffects)).toBe(0);
+ await page.locator('#details-toggle').click();await page.locator('.lumetri-helper-settings sp-action-button').first().click();
+ await look.click();await expect(page.locator('#status')).toHaveText('Lumetri Creative Look: My look');
+ await look.click();await expect(page.locator('#status')).toHaveText('Lumetri Creative Look: My look');
+ expect(await page.evaluate(()=>window.appendedEffects)).toBe(1);
+ expect(await page.evaluate(()=>window.nativeEffects)).toEqual(['AE.ADBE Opacity','AE.ADBE Motion','AE.ADBE Lumetri']);
+ expect(await page.evaluate(()=>window.nativeIntensity)).toBe(100);expect(errors).toEqual([]);
 });

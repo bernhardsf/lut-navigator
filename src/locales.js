@@ -288,3 +288,9 @@ const referenceCopy={
  'Could not load the reference. Choose an RGB PNG image.':['参照画像を読み込めませんでした。RGB PNG を選択してください。','No se pudo cargar la referencia. Elige una imagen PNG RGB.','Referenz konnte nicht geladen werden. Ein RGB-PNG auswählen.']
 };
 for(const [source,values] of Object.entries(referenceCopy))for(const [index,locale] of ['ja','es','de'].entries())catalogs[locale][source]=values[index];
+
+const autoLumetriCopy={
+ 'Not applied · Connect Lumetri helper in Details to change the selected clip.':['未適用 · 選択したクリップを変更するには、詳細で Lumetri ヘルパーに接続してください。','Sin aplicar · Conecta el asistente de Lumetri en Detalles para cambiar el clip seleccionado.','Nicht angewendet · Lumetri-Helfer in Details verbinden, um den ausgewählten Clip zu ändern.'],
+ 'Experimental · macOS, English Premiere 26 / Beta 27. Connect the helper, select one clip and click an installed LUT. Lumetri Color is added if needed. Premiere will come to the front.':['実験機能 · macOS、英語版 Premiere 26 / Beta 27。ヘルパーに接続し、クリップを1つ選んでインストール済み LUT をクリックしてください。必要に応じて Lumetri カラーを追加します。Premiere が前面に表示されます。','Experimental · macOS, Premiere 26 / Beta 27 en inglés. Conecta el asistente, selecciona un clip y pulsa una LUT instalada. Se añade Color de Lumetri si hace falta. Premiere pasará al primer plano.','Experimentell · macOS, Premiere 26 / Beta 27 auf Englisch. Helfer verbinden, einen Clip auswählen und eine installierte LUT anklicken. Lumetri Color wird bei Bedarf hinzugefügt. Premiere kommt in den Vordergrund.']
+};
+for(const [source,values] of Object.entries(autoLumetriCopy))for(const [index,locale] of ['ja','es','de'].entries())catalogs[locale][source]=values[index];

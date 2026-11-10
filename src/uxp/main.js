@@ -1,5 +1,4 @@
 import {setCreativeIntensity} from '../adapters/lumetri-intensity.js';
-import {lumetriTarget} from '../adapters/lumetri-ui.js';
 import {createLutStore} from '../adapters/lut-store.js';
 import {createCache} from '../core/cache.js';
 import {createLibraryStorage} from '../adapters/library-storage.js';
@@ -39,16 +38,16 @@ async function selectItem(item){
  if(item){try{await lutStore.load(item);}catch{status('This LUT cannot be previewed or applied. Check the file format.');return;}}
  if(request!==selectionRequest||requestedRole!==role)return;
  slots[role]=item;if(item){item.usedAt=Date.now();persist(item);}syncSelection();paintSelection();
- if(!lumetriBridge){status(item?'Preview only · This LUT has not been applied in Premiere.':'Preview selection cleared. The project is unchanged.');return;}
+ if(!lumetriBridge){status(item?'Not applied · Connect Lumetri helper in Details to change the selected clip.':'Preview selection cleared. The project is unchanged.');return;}
  const applyingRole=role;selectionBusy=true;status('Selecting LUT in Lumetri…');
- try{if(applyingRole==='creative')confirmedCreative=null;const target=await lumetriTarget(ppro);const result=await lumetriBridge.apply(item,applyingRole);if(applyingRole==='creative'&&item){await setCreativeIntensity(ppro,item.strength*100,target.fingerprint);confirmedCreative={path:item.path,fingerprint:target.fingerprint};}status(applyingRole==='creative'?'Lumetri Creative Look: {name}':'Lumetri Input LUT: {name}',{name:result.look});}
+ try{if(applyingRole==='creative')confirmedCreative=null;const result=await lumetriBridge.apply(item,applyingRole);if(applyingRole==='creative'&&item){await setCreativeIntensity(ppro,item.strength*100,result.fingerprint);confirmedCreative={path:item.path,fingerprint:result.fingerprint};}status(applyingRole==='creative'?'Lumetri Creative Look: {name}':'Lumetri Input LUT: {name}',{name:result.look});}
  catch(error){failures++;status('Lumetri selection stopped: {reason}',{reason:error.message});}finally{selectionBusy=false;syncIntensity();}
 }
 function setupLumetriHelper(){
  document.querySelector('.lumetri-helper-settings')?.remove();
  const section=document.createElement('section');section.className='lumetri-helper-settings';
  const button=document.createElement('sp-action-button');setControl(button,'Import','Connect Lumetri helper');
- const note=document.createElement('p');message(note,'Experimental · macOS, English Premiere 26 / Beta 27. Select one clip with one Lumetri effect. Connect the helper to apply installed Technical or Creative LUTs. Premiere will come to the front.');
+ const note=document.createElement('p');message(note,'Experimental · macOS, English Premiere 26 / Beta 27. Connect the helper, select one clip and click an installed LUT. Lumetri Color is added if needed. Premiere will come to the front.');
  const cancel=document.createElement('sp-action-button');setControl(cancel,'Close','Cancel LUT selection');cancel.hidden=true;
  section.appendChild(button);section.appendChild(cancel);section.appendChild(note);$('details-content').appendChild(section);
  button.addEventListener('click',async()=>{
