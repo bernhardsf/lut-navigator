@@ -104,6 +104,8 @@ final class Engine {
         guard let point=visiblePoint(element) else {throw Failure("occluded","Another panel covers the control. Move it aside and retry.")}
         guard let down=CGEvent(mouseEventSource:nil,mouseType:.leftMouseDown,mouseCursorPosition:point,mouseButton:.left),
               let up=CGEvent(mouseEventSource:nil,mouseType:.leftMouseUp,mouseCursorPosition:point,mouseButton:.left) else {throw Failure("input","Cannot create mouse input.")}
+        down.setIntegerValueField(.mouseEventClickState,value:1)
+        up.setIntegerValueField(.mouseEventClickState,value:1)
         try guardLease();down.post(tap:.cghidEventTap);Thread.sleep(forTimeInterval:0.18);up.post(tap:.cghidEventTap)
         Thread.sleep(forTimeInterval:0.15)
     }
@@ -116,10 +118,11 @@ final class Engine {
     func combo() throws -> AXUIElement {
         let (basic,creative,tail)=try lumetriControls()
         let technical=request.stage == "technical"
-        guard value(basic)==(technical ? "Selected" : "Not Selected"),value(creative)==(technical ? "Not Selected" : "Selected") else {throw Failure("layout","Expand only the requested Lumetri section.")}
+        guard value(technical ? basic:creative)=="Selected" else {throw Failure("layout",technical ? "Open Basic Correction in Lumetri Effect Controls, then select the LUT again.":"Open Creative in Lumetri Effect Controls, then select the LUT again.")}
         let menus=tail.filter {role($0)==kAXComboBoxRole && children($0).contains{desc($0)=="Browse..."}}
-        guard menus.count==1 else {throw Failure("ambiguous","Cannot uniquely identify the requested LUT dropdown.")}
-        return menus[0]
+        let expected=(value(basic)=="Selected" ? 1:0)+(value(creative)=="Selected" ? 1:0)
+        guard menus.count==expected else {throw Failure("ambiguous","Cannot uniquely identify the requested LUT dropdown.")}
+        return menus[technical || value(basic) != "Selected" ? 0:1]
     }
     func popup() throws -> [AXUIElement] {
         let popups=children(root).filter {e in string(e,kAXTitleAttribute).isEmpty && children(e).contains{desc($0)=="UI_PopupScrollerButton"}}
@@ -136,14 +139,10 @@ final class Engine {
         AXUIElementPerformAction(w,kAXRaiseAction as CFString)
         Thread.sleep(forTimeInterval:0.2)
         try guardLease()
-        var (basic,creative,_)=try lumetriControls()
-        if request.stage == "creative" {
-            if value(basic)=="Selected" {try click(basic);(basic,creative,_)=try lumetriControls()}
-            if value(creative)=="Not Selected" {try click(creative)}
-        } else {
-            if value(creative)=="Selected" {try click(creative);(basic,creative,_)=try lumetriControls()}
-            if value(basic)=="Not Selected" {try click(basic)}
-        }
+        // Premiere 26 can retain stale AX bounds for disclosure buttons after a
+        // section collapses, even when hit testing and AXPress report success.
+        // Never click those coordinates. The user opens the desired section;
+        // both sections may remain open and their LUT menus are matched in order.
         let menu=try combo()
         let names=children(menu).map{desc($0)}.filter{!$0.isEmpty}
         let target=request.lut ?? "None"
@@ -158,10 +157,10 @@ final class Engine {
             // Click the exact observed row instead of guessing how many keys were accepted.
             try guardLease()
             if request.lut==nil {
-                let selected=rows.indices.filter{value(rows[$0])=="Selected"}
-                guard selected.count==1,[0,1].contains(selected[0]) else {throw Failure("popup","Unexpected current-look slot; refusing to guess the reset action.")}
-                // None is directly above the special current-look slot, sometimes clipped by the menu scroller.
-                if selected[0]==1 {try menuKey(126)}
+                // The current-look row can open under the pointer and None may be
+                // clipped. Home targets the verified first row, independent of hover.
+                guard destination==0 else {throw Failure("popup","None is not the first LUT menu entry.")}
+                try menuKey(115)
                 try menuKey(36)
             } else {
             var row=rows[destination]
