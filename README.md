@@ -14,7 +14,7 @@ An Adobe Premiere Pro UXP extension for comparing `.cube` LUTs on the current se
 
 Tested in regular Premiere 26.5.2 on Apple silicon: actual thumbnail application, rendered frames, stage replacement/reset, intensity, save/reopen and a ProRes export. This is a CPU development build; HDR, wider host support and production performance remain unverified. [Validation and limits](docs/NATIVE_COLOR_VALIDATION.md).
 
-The v0.5.0 comparison and Effect Controls name fields require native effect v0.2.0 and a Premiere restart. Automated checks pass; these new native controls still await the post-restart host check.
+The v0.5.0 comparison and Effect Controls name fields require native effect v0.2.0 and a Premiere restart. Verified in the disposable Premiere 26.5.2 project: both stage names, physical hold/release, exact original/restored frames, and save/reopen persistence.
 
 Install the [native effect](native/color/README.md) as well as the panel. Projects depend on the effect and its LUT asset library; copy both when moving to another computer. No LUT packs are included.
 

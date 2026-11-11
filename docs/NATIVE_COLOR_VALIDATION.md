@@ -10,9 +10,22 @@ Implemented and built: named Technical/Creative fields and a native bypass param
 - Tests cover quick release during an asynchronous host write, restore after selection change, manual bypass preservation, restoration errors, focus loss, unchanged thumbnail nodes/pixels, resolution changes without another host capture, and safe asset labels.
 - C++ kernel/4,096-sample parity check still passes (maximum error 1.79e-7).
 - Node 22 local generated-frame benchmark, one 33³ LUT plus PNG encoding, median of nine runs: 160×90 = 3.66 ms; 320×180 = 11.96 ms; 480×270 = 16.55 ms; 960×540 = 66.67 ms. This excludes host capture/LUT loading and is not a Premiere latency guarantee.
-- Updated native binary and panel are installed. **New host verification is pending**: Premiere restart was cancelled because an unrelated user project had unsaved changes. User has been asked to save/restart. Do not count the earlier v0.4.0 results as proof of new controls.
+- Updated native binary and panel are installed. The restart that was initially blocked by an unsaved user project is complete.
 
-After restart, verify: old project grade unchanged; both LUT names update in Effect Controls; hold with both stages matches an ungraded control; release and save/reopen exactly match the prior grade; physical button mouse/keyboard cancellation; installed-panel resize without recapturing its locked reference.
+### Actual host verification — 2026-11-11
+
+Regular Premiere 26.5.2, native v0.2.0, installed panel v0.5.0, disposable `Helper-Probe.prproj` only. Generated 17³ Technical and Creative cubes were used, with Creative initially at 63%.
+
+- Migration from the saved v0.1.0 effect retains the old 33% grade exactly: zero changed channels compared with its prior export.
+- Both read-only native name fields show **Test Technical** and **Test Creative**, including after reopen.
+- Both stages versus ungraded control: 292,224 changed RGB channels; maximum change 62/255.
+- API bypass: zero differing channels against the ungraded control. Release: zero differing channels against the graded reference. Save/reopen: zero differing channels against that same graded reference.
+- **Physical installed-panel test:** clicking Test Creative applies 100%; holding the actual original button for six seconds enables native bypass. A separately scheduled host frame export during the hold matches the ungraded control exactly. After mouse release, the output matches the pre-hold grade exactly and native bypass reads `false`.
+- Thumbnail content remained visually stable. The original tile screenshot region is byte-identical before/after; screenshots contain JPEG compression and click-highlight differences elsewhere, so this is not a claim of whole-panel screenshot equality. Automated tests establish unchanged thumbnail nodes and sources, including blur restoration.
+- Small-preview sizing was exercised in the installed panel. Detailed resolution/no-recapture assertions remain simulated-host tests. Dedicated live-host rapid resize, keyboard/cancellation/focus-loss stress tests remain open.
+- Test setup left open with both selections, a clean locked reference, and Creative at 100%. Reapplied both stages through physical thumbnail clicks after removing the effect: the panel added its native effect again successfully.
+
+Local evidence: `v050-*.png`, `v050-*.json` under the ignored validation directory; generated files under `builds/Test LUTs/`. No user project or LUT pack was modified.
 
 ## Background Lumetri finding
 

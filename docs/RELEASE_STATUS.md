@@ -1,6 +1,6 @@
 # v0.5.0 development update
 
-Adaptive preview sizing, unchanged thumbnails during timeline comparison, and native stage-name/bypass controls are implemented. 53 unit/adapter and 23 browser/simulated-host checks pass. Installed native v0.2.0 still needs a Premiere restart and actual host validation. [Evidence and pending checks](NATIVE_COLOR_VALIDATION.md). Repository remains private.
+Adaptive preview sizing, unchanged thumbnails during timeline comparison, and native stage-name/bypass controls are implemented. 53 unit/adapter and 23 browser/simulated-host checks pass. Native v0.2.0 passed the 2026-11-11 post-restart fixture: named stages, physical panel hold/release, exact rendered bypass/restoration and save/reopen. [Evidence and pending checks](NATIVE_COLOR_VALIDATION.md). Repository remains private.
 
 # v0.4.0 native color development build
 

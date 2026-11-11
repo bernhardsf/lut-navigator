@@ -4,7 +4,7 @@
 
 **Current native status (2026-11-10, v0.4.0):** independent LUT Navigator Color effect and direct UXP application replace UI-driven Lumetri selection as the default. Actual panel click, CPU rendering, both stages, intensity, project reopen and ProRes export passed on macOS Premiere 26.5.2. See [validation](NATIVE_COLOR_VALIDATION.md). CPU performance, color management, portability UI and additional platforms remain release gates. Historical milestones below describe earlier iterations; their manual Lumetri path is no longer the default.
 
-**v0.5.0 follow-up:** adaptive preview resolution and timeline-only original comparison are implemented and covered by automated tests. Native effect v0.2.0 adds stage-name fields and bypass. Actual post-restart host verification is pending; see the validation report before marking these complete.
+**v0.5.0 follow-up:** adaptive preview resolution and timeline-only original comparison are implemented and covered by automated tests. Native effect v0.2.0 adds stage-name fields and bypass. Post-restart host verification passed for stage names, physical hold/release and save/reopen on 2026-11-11; see the validation report for scope and remaining stress tests.
 
 ## Accepted product decisions
 

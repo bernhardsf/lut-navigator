@@ -8,7 +8,7 @@ Effect Controls adds read-only **Technical LUT** and **Creative LUT** name field
 
 **Hold for original** temporarily sets **Bypass LUTs** on the selected clip, then restores the previous value on release, cancellation, focus loss or panel hide. It leaves other effects and thumbnail images alone. It operates on the originally selected effect even if selection changes before release. The bypass uses normal undoable Premiere transactions; undoing a restore can re-enable it. If the panel or host crashes during a hold, uncheck **Bypass LUTs** in Effect Controls. Release before saving or exporting.
 
-Post-restart host verification of these new controls remains pending. The v0.1.0 rendering/persistence results below are not evidence for these additions.
+Verified on 2026-11-11 in a disposable Premiere 26.5.2 project: both names display correctly; holding the actual panel button bypasses both stages; release restores the exact rendered grade; save/reopen preserves it. Mouse cancellation/focus-loss guards have automated coverage; those paths still need dedicated live-host stress tests.
 
 ## Build/install
 
