@@ -6,12 +6,15 @@ An Adobe Premiere Pro UXP extension for comparing `.cube` LUTs on the current se
 
 - Browse multiple folders and their subfolders with search, favorites, recents and tags.
 - Choose one Technical LUT and one Creative LUT; use the first **No LUT / Original** tile to clear the active stage.
-- Lock the reference frame, hold to compare the original, and render visible previews or the whole collection.
+- Lock the reference frame and render visible previews or the whole collection at the displayed thumbnail size.
+- Hold for original bypasses both Navigator LUT stages on the selected clip in Premiere; thumbnails stay unchanged.
 - Compact panel with English, Japanese, Spanish and German interfaces.
 
-**Experimental v0.4.0:** select one timeline video clip and click a LUT. Our independent **LUT Navigator Color** native effect is added if needed, then updated directly through the API—no dropdown clicks or Accessibility helper. Technical and Creative stages and Creative intensity are supported.
+**Experimental v0.5.0:** select one timeline video clip and click a LUT. Our independent **LUT Navigator Color** native effect is added if needed, then updated directly through the API—no dropdown clicks or Accessibility helper. Technical and Creative stages and Creative intensity are supported.
 
 Tested in regular Premiere 26.5.2 on Apple silicon: actual thumbnail application, rendered frames, stage replacement/reset, intensity, save/reopen and a ProRes export. This is a CPU development build; HDR, wider host support and production performance remain unverified. [Validation and limits](docs/NATIVE_COLOR_VALIDATION.md).
+
+The v0.5.0 comparison and Effect Controls name fields require native effect v0.2.0 and a Premiere restart. Automated checks pass; these new native controls still await the post-restart host check.
 
 Install the [native effect](native/color/README.md) as well as the panel. Projects depend on the effect and its LUT asset library; copy both when moving to another computer. No LUT packs are included.
 

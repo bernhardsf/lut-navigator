@@ -2,6 +2,14 @@
 
 Independent native CPU effect for Premiere Pro. UXP sets its own parameters directly; no Lumetri private data, UI automation, Accessibility helper or vendor effect is involved. The panel adds one effect when absent and reuses it on subsequent clicks. Technical conversion runs before Creative; Creative intensity is 0–100%.
 
+## Controls in v0.2.0
+
+Effect Controls adds read-only **Technical LUT** and **Creative LUT** name fields alongside Creative intensity. Old projects retain the same stored stage IDs and intensity. Reapply an older LUT once to supply its display-name metadata; missing names fall back to an abbreviated asset ID. Names live in companion `.name` files; identical LUT data shares one asset and the most recently supplied display name.
+
+**Hold for original** temporarily sets **Bypass LUTs** on the selected clip, then restores the previous value on release, cancellation, focus loss or panel hide. It leaves other effects and thumbnail images alone. It operates on the originally selected effect even if selection changes before release. The bypass uses normal undoable Premiere transactions; undoing a restore can re-enable it. If the panel or host crashes during a hold, uncheck **Bypass LUTs** in Effect Controls. Release before saving or exporting.
+
+Post-restart host verification of these new controls remains pending. The v0.1.0 rendering/persistence results below are not evidence for these additions.
+
 ## Build/install
 
 Currently Apple silicon macOS only. Obtain Adobe's After Effects C++ SDK and Premiere C++ SDK separately from [Adobe Developer](https://developer.adobe.com/after-effects/). Tested with AE 27.0 and Premiere 27.0 headers against regular Premiere 26.5.2. SDKs stay outside this repository.

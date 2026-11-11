@@ -1,3 +1,7 @@
+# v0.5.0 development update
+
+Adaptive preview sizing, unchanged thumbnails during timeline comparison, and native stage-name/bypass controls are implemented. 53 unit/adapter and 23 browser/simulated-host checks pass. Installed native v0.2.0 still needs a Premiere restart and actual host validation. [Evidence and pending checks](NATIVE_COLOR_VALIDATION.md). Repository remains private.
+
 # v0.4.0 native color development build
 
 The default panel now uses the independent native LUT Navigator Color effect. Install it alongside the panel. No Accessibility helper is needed. See [current validation and remaining gates](NATIVE_COLOR_VALIDATION.md) and [installation/asset portability](../native/color/README.md). Repository remains private.
