@@ -15,12 +15,12 @@ export async function colorTarget(pp){
 async function parameters(effect){const map=new Map();for(let i=0;i<await effect.getParamCount();i++){const p=await effect.getParam(i);if(map.has(p.displayName))throw Error('Unexpected native effect parameter layout.');map.set(p.displayName,p);}return map;}
 async function value(param){const v=await param.getStartValue(),n=v.value?.value??v.value;if(!Number.isFinite(n))throw Error('Native parameter readback is not numeric.');return n;}
 export function createNativeColor({ppro:pp,assets,loadLut}){
- let busy=false,creativeSelection=null;
+ let busy=false,creativeSelection=null,comparison=null;
  async function apply(item,stage){
-  if(busy)throw Error('Wait for the current LUT change.');if(!['technical','creative'].includes(stage))throw Error('Invalid stage.');
+  if(busy||comparison)throw Error('Release Hold for original or wait for the current LUT change.');if(!['technical','creative'].includes(stage))throw Error('Invalid stage.');
   busy=true;let addedEffect=false;
   try{
-   let before=await colorTarget(pp);const words=item?await assets.put(await loadLut(item)):Array(8).fill(0);
+   let before=await colorTarget(pp);const words=item?await assets.put(await loadLut(item),item.name):Array(8).fill(0);
    if(!item&&!before.effect)return {look:'None',fingerprint:before.fingerprint};
    if(!before.effect){
     const component=await pp.VideoFilterFactory.createComponent(COLOR_MATCH);if(!component)throw Error('Install LUT Navigator Color and restart Premiere.');
@@ -43,8 +43,34 @@ export function createNativeColor({ppro:pp,assets,loadLut}){
    return {look:item?.name??'None',fingerprint:after.fingerprint};
   }catch(error){if(addedEffect)throw Error(`LUT Navigator Color was added, but the LUT change was not confirmed: ${error.message}`);throw error;}finally{busy=false;}
  }
- return {get busy(){return busy;},apply,async setIntensity(percent,fingerprint){
-  if(busy)throw Error('Wait for the current LUT change.');if(!Number.isFinite(percent)||percent<0||percent>100)throw Error('Intensity must be 0–100.');
+ async function setBypass(target,enabled){
+  const param=(await parameters(target.effect)).get('Bypass LUTs');
+  if(!param)throw Error('Update LUT Navigator Color and restart Premiere to compare the original.');
+  if(await param.isTimeVarying())throw Error('Animated bypass cannot be changed.');
+  let ok;target.project.lockedAccess(()=>{ok=target.project.executeTransaction(c=>c.addAction(param.createSetValueAction(param.createKeyframe(enabled),true)),enabled?'LUT Navigator: Show original':'LUT Navigator: Restore LUTs');});
+  const raw=await param.getStartValue(),actual=raw.value?.value??raw.value;
+  if(ok===false||Boolean(actual)!==enabled)throw Error('Could not confirm LUT bypass. Check Bypass LUTs in Effect Controls.');
+ }
+ async function beginOriginal(){
+  if(busy||comparison)throw Error('Wait for the current LUT change.');busy=true;
+  try{
+   const target=await colorTarget(pp);
+   if(!target.effect)return;
+   const param=(await parameters(target.effect)).get('Bypass LUTs');
+   if(!param)throw Error('Update LUT Navigator Color and restart Premiere to compare the original.');
+   const raw=await param.getStartValue(),previous=Boolean(raw.value?.value??raw.value);
+   if((await colorTarget(pp)).fingerprint!==target.fingerprint)throw Error('Clip selection changed.');
+   // Keep the original effect object: release must never act on a newly selected clip.
+   comparison={...target,previous};
+   if(!previous)await setBypass(comparison,true);
+  }finally{busy=false;}
+ }
+ async function endOriginal(){
+  if(!comparison)return;
+  await setBypass(comparison,comparison.previous);comparison=null;
+ }
+ return {get busy(){return busy||!!comparison;},beginOriginal,endOriginal,apply,async setIntensity(percent,fingerprint){
+  if(busy||comparison)throw Error('Release Hold for original or wait for the current LUT change.');if(!Number.isFinite(percent)||percent<0||percent>100)throw Error('Intensity must be 0–100.');
   busy=true;try{const target=await colorTarget(pp);if(!target.effect||target.fingerprint!==fingerprint)throw Error('Reapply the Creative LUT on this clip before changing intensity.');
    const params=await parameters(target.effect);if(!creativeSelection||creativeSelection.fingerprint!==fingerprint)throw Error('Reapply the Creative LUT before changing intensity.');
    for(let i=0;i<8;i++)if(await value(params.get('Creative asset '+(i+1)))!==creativeSelection.words[i])throw Error('The Creative LUT changed outside the panel. Select it again.');

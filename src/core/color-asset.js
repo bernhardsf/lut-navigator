@@ -17,11 +17,13 @@ export function createColorAssetStore(uxp,home){
   for(const name of ['LUT Navigator','Color','assets']){try{p=await p.getEntry(name);}catch{p=await p.createFolder(name);}}
   return root=p;
  }
- return {async put(lut){
-  const asset=encodeColorAsset(lut),p=await folder(),name=asset.id+'.lnclut';let file;
-  try{file=await p.getEntry(name);}catch{}
+ return {async put(lut,name=lut.title||'Imported LUT'){
+  const asset=encodeColorAsset(lut),p=await folder(),filename=asset.id+'.lnclut';let file;
+  try{file=await p.getEntry(filename);}catch{}
   if(file){const existing=new Uint8Array(await file.read({format:uxp.storage.formats.binary}));if(existing.length!==asset.bytes.length||existing.some((v,i)=>v!==asset.bytes[i]))throw Error('Native LUT asset is damaged or conflicts with its identifier.');}
-  else{file=await p.createFile(name,{overwrite:false});await file.write(asset.bytes.buffer,{format:uxp.storage.formats.binary});const check=new Uint8Array(await file.read({format:uxp.storage.formats.binary}));if(check.length!==asset.bytes.length||check.some((v,i)=>v!==asset.bytes[i]))throw Error('Native LUT asset write could not be verified.');}
+  else{file=await p.createFile(filename,{overwrite:false});await file.write(asset.bytes.buffer,{format:uxp.storage.formats.binary});const check=new Uint8Array(await file.read({format:uxp.storage.formats.binary}));if(check.length!==asset.bytes.length||check.some((v,i)=>v!==asset.bytes[i]))throw Error('Native LUT asset write could not be verified.');}
+  const label=String(name).replace(/[\x00-\x1f|]/g,' ').slice(0,200);
+  const nameFile=await p.createFile(asset.id+'.name',{overwrite:true});await nameFile.write(label);
   return asset.words;
  }};
 }

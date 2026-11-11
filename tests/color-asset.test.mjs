@@ -8,3 +8,13 @@ test('native assets are deterministic, little endian and content addressed',()=>
 });
 
 test('rejects input domains that collapse when serialized to float32',()=>{const lut=parseCube(makeCube('A',x=>x,2));lut.domainMin=[1,0,0];lut.domainMax=[1+1e-12,1,1];assert.throws(()=>encodeColorAsset(lut),/domain/);});
+
+test('asset store preserves immutable grade bytes and writes a safe human-readable stage label',async()=>{
+ const {createColorAssetStore}=await import('../src/core/color-asset.js');const files=new Map();
+ const folder={getEntry:async name=>{if(['LUT Navigator','Color','assets'].includes(name))return folder;if(!files.has(name))throw Error('missing');return files.get(name);},createFile:async name=>{const file={data:null,write:async data=>{file.data=data;},read:async()=>file.data};files.set(name,file);return file;}};
+ const store=createColorAssetStore({storage:{formats:{binary:'binary'},localFileSystem:{getEntryWithUrl:async()=>folder}}},'/fixture');
+ const lut=parseCube(makeCube('Name',x=>x,2)),asset=encodeColorAsset(lut);
+ assert.deepEqual(await store.put(lut,'Warm|Day\nTest'),asset.words);assert.equal(files.get(asset.id+'.name').data,'Warm Day Test');
+ const original=files.get(asset.id+'.lnclut');await store.put(lut,'Renamed');assert.equal(files.get(asset.id+'.lnclut'),original);assert.equal(files.get(asset.id+'.name').data,'Renamed');
+ original.data=new ArrayBuffer(1);await assert.rejects(store.put(lut,'Damaged'),/damaged/);
+});
