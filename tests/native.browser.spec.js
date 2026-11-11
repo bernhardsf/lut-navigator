@@ -143,3 +143,16 @@ test('native thumbnail resolution follows the size slider without recapturing or
  await slider.evaluate(el=>{el.value=600;el.dispatchEvent(new Event('input'));});await expect(image).toHaveAttribute('data-render-width',String(await expectedWidth()));expect(Number(await image.getAttribute('data-render-width'))).toBeGreaterThan(550);
  expect(await page.evaluate(()=>window.firstImage===document.querySelector('.choose img')&&window.frameCaptures===window.initialCaptures)).toBe(true);expect(errors).toEqual([]);
 });
+
+test('native intensity reaches Premiere after a 500ms drag pause without waiting for release',async({page})=>{
+ await openNative(page,2);await page.locator('#import').click();await page.locator('.choose').nth(1).click();await expect(page.locator('#status')).toContainText('Creative:');
+ await page.clock.install();await page.evaluate(()=>{window.intensityWrites=[];window.unchangedOriginal=document.querySelector('.choose img').src;});
+ const slider=page.locator('.card-strength sp-slider');
+ const move=n=>slider.evaluate((el,n)=>{el.value=n;el.dispatchEvent(new Event('input'));},n);
+ await move(20);await page.clock.runFor(300);await move(45);await page.clock.runFor(499);expect(await page.evaluate(()=>window.intensityWrites)).toEqual([]);
+ await page.clock.runFor(1);await expect.poll(()=>page.evaluate(()=>window.nativeIntensity)).toBe(45);
+ expect(await page.evaluate(()=>window.intensityWrites)).toEqual([45]);
+ await slider.evaluate(el=>el.dispatchEvent(new Event('change')));expect(await page.evaluate(()=>window.intensityWrites)).toEqual([45]);
+ expect(await page.evaluate(()=>document.querySelector('.choose img').src===window.unchangedOriginal)).toBe(true);
+ await move(10);await page.locator('[data-lut-role=technical]').click();await page.clock.runFor(600);expect(await page.evaluate(()=>window.intensityWrites)).toEqual([45]);
+});

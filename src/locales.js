@@ -316,3 +316,8 @@ const comparisonCopy={
  'LUT comparison stopped: {reason}':['LUT の比較を停止しました: {reason}','Comparación de LUT detenida: {reason}','LUT-Vergleich gestoppt: {reason}']
 };
 for(const [source,values]of Object.entries(comparisonCopy))for(const [index,locale]of ['ja','es','de'].entries())catalogs[locale][source]=values[index];
+
+const liveIntensityCopy={
+ 'Updates Premiere after a 0.5-second pause; release to apply immediately.':['操作を0.5秒止めると Premiere を更新します。離すとすぐに適用します。','Actualiza Premiere tras una pausa de 0,5 segundos; suelta para aplicar de inmediato.','Aktualisiert Premiere nach 0,5 Sekunden Pause; beim Loslassen sofort.']
+};
+for(const [source,values]of Object.entries(liveIntensityCopy))for(const [index,locale]of ['ja','es','de'].entries())catalogs[locale][source]=values[index];

@@ -20,7 +20,7 @@ import {bindPanelControls} from '../panel-controls.js';
 const uxp=require('uxp'),ppro=require('premierepro');
 const host=createPremiereHost(ppro,uxp);
 const lutStore=createLutStore(),previewCache=createCache(24*1024*1024);
-let comparison,comparisonRevision=0;
+let comparison,comparisonRevision=0,cancelIntensity=()=>{};
 let sourceRevision=0,renderSelected=()=>{},resizeThumbnails=()=>{},resizeTimer;
 const libraryStorage=createLibraryStorage(uxp.storage.localFileSystem,localStorage);
 const $=id=>document.getElementById(id);
@@ -42,7 +42,7 @@ async function selectItem(item){
  if(request!==selectionRequest||requestedRole!==role)return;
  slots[role]=item;if(item){item.usedAt=Date.now();persist(item);}syncSelection();paintSelection();
  const applyingRole=role;selectionBusy=true;status('Applying LUT Navigator Color…');
- try{if(applyingRole==='creative')confirmedCreative=null;const result=await nativeColor.apply(item,applyingRole);if(applyingRole==='creative'&&item){confirmedCreative={path:item.path,fingerprint:result.fingerprint};}follow=false;setControl($('lock'),'LockClosed','Reference locked');$('lock').setAttribute('aria-pressed','true');status(applyingRole==='creative'?'LUT Navigator Color · Creative: {name}':'LUT Navigator Color · Technical: {name}',{name:result.look});}
+ try{if(applyingRole==='creative')confirmedCreative=null;const result=await nativeColor.apply(item,applyingRole);if(applyingRole==='creative'&&item){confirmedCreative={path:item.path,fingerprint:result.fingerprint,percent:Math.round(item.strength*100)};}follow=false;setControl($('lock'),'LockClosed','Reference locked');$('lock').setAttribute('aria-pressed','true');status(applyingRole==='creative'?'LUT Navigator Color · Creative: {name}':'LUT Navigator Color · Technical: {name}',{name:result.look});}
  catch(error){failures++;status('LUT application stopped: {reason}',{reason:error.message});}finally{selectionBusy=false;syncIntensity();}
 }
 function setupNativeColor(){
@@ -53,21 +53,38 @@ function setupNativeColor(){
 function guide(){if(!selected)return;layout.openDetails();$('lumetri-guide').hidden=false;$('lut-path').value=selected.path;message($('lumetri-target'),role==='technical'?'Basic Correction → Input LUT → Browse…':'Creative → Look → Browse…');status('Optional manual Lumetri workflow. This does not replace LUT Navigator Color.');}
 async function importEntries(entries){let added=0;for(const file of entries){if(items.some(item=>item.path===file.nativePath))continue;const saved=metadata[file.nativePath]||{};items.push({name:file.name.replace(/\.cube$/i,''),path:file.nativePath,file,favorite:saved.favorite===true,tags:Array.isArray(saved.tags)?saved.tags.filter(x=>typeof x==='string'):[],usedAt:Number(saved.usedAt)||0,strength:Number.isFinite(saved.strength)?Math.max(0,Math.min(1,saved.strength)):1});added++;}status('Indexed {added} LUTs. Files are validated as previews load.',{added});draw();}
 function syncIntensity(){
+ cancelIntensity();
  document.querySelectorAll('.card-strength').forEach(x=>x.remove());
  if(role!=='creative'||!selected)return;
  const item=selected,card=Array.from($('grid').children).find(x=>x.dataset.lutId===item.path);if(!card)return;
  const control=document.createElement('div');control.className='card-strength';const label=document.createElement('span');message(label,'Intensity');
- const slider=document.createElement('sp-slider');slider.min=0;slider.max=100;slider.step=1;slider.value=Math.round(item.strength*100);slider.setAttribute('aria-label',t('Creative intensity'));slider.title=t(nativeColor&&confirmedCreative?.path===item.path?'Release to set the native Creative intensity.':'Apply this Creative LUT to the selected clip before changing its intensity.');
+ const slider=document.createElement('sp-slider');slider.min=0;slider.max=100;slider.step=1;slider.value=Math.round(item.strength*100);slider.setAttribute('aria-label',t('Creative intensity'));slider.title=t(nativeColor&&confirmedCreative?.path===item.path?'Updates Premiere after a 0.5-second pause; release to apply immediately.':'Apply this Creative LUT to the selected clip before changing its intensity.');
  const value=document.createElement('span');value.className='intensity-value';value.textContent=slider.value+'%';
- let timer;slider.addEventListener('input',()=>{item.strength=Math.max(0,Math.min(100,Number(slider.value)))/100;value.textContent=Math.round(item.strength*100)+'%';clearTimeout(timer);timer=setTimeout(()=>renderSelected(item),40);});
- slider.addEventListener('change',async()=>{
-  persist(item);
-  if(!nativeColor||confirmedCreative?.path!==item.path){status('Apply this Creative LUT to the selected clip before changing its intensity.');return;}
-  if(nativeColor.busy||intensityBusy){status('Wait for the current LUT change.');return;}
-  intensityBusy=true;
-  try{await nativeColor.setIntensity(item.strength*100,confirmedCreative.fingerprint);status('Creative intensity: {value}%',{value:Math.round(item.strength*100)});}
-  catch(error){status('LUT application stopped: {reason}',{reason:error.message});}finally{intensityBusy=false;}
- });control.appendChild(label);control.appendChild(slider);control.appendChild(value);card.appendChild(control);
+ let previewTimer,hostTimer,pending=null,ready=false,running=false,closed=false;
+ const confirmation=confirmedCreative;let lastApplied=confirmation?.percent;
+ cancelIntensity=()=>{closed=true;pending=null;clearTimeout(previewTimer);clearTimeout(hostTimer);};
+ const current=()=>!closed&&slider.isConnected&&selected===item&&role==='creative'&&confirmedCreative===confirmation;
+ async function applyPending(){
+  if(running||!ready||pending===null||!current())return;
+  const percent=pending;pending=null;ready=false;
+  if(!confirmation||confirmation.path!==item.path){status('Apply this Creative LUT to the selected clip before changing its intensity.');return;}
+  if(percent===lastApplied)return;
+  if(nativeColor.busy||intensityBusy||comparison?.busy){status('Wait for the current LUT change.');return;}
+  running=true;intensityBusy=true;
+  try{await nativeColor.setIntensity(percent,confirmation.fingerprint);lastApplied=percent;confirmation.percent=percent;if(current())status('Creative intensity: {value}%',{value:percent});}
+  catch(error){if(current())status('LUT application stopped: {reason}',{reason:error.message});}
+  finally{running=false;intensityBusy=false;if(current())void applyPending();}
+ }
+ function update(immediate){
+  const percent=Math.max(0,Math.min(100,Math.round(Number(slider.value))));if(!Number.isFinite(percent))return;
+  item.strength=percent/100;value.textContent=percent+'%';persist(item);
+  clearTimeout(previewTimer);previewTimer=setTimeout(()=>{if(current())renderSelected(item);},40);
+  pending=percent;ready=false;clearTimeout(hostTimer);
+  if(immediate){ready=true;void applyPending();}else hostTimer=setTimeout(()=>{ready=true;void applyPending();},500);
+ }
+ slider.addEventListener('input',()=>update(false));
+ slider.addEventListener('change',()=>update(true));
+ control.appendChild(label);control.appendChild(slider);control.appendChild(value);card.appendChild(control);
 }
 let librarySection;
 function setupLibrarySettings(){
@@ -89,6 +106,7 @@ async function restoreLibrary(){
  catch{status('Could not restore saved LUT locations. Add the folder again.');}finally{restoring=false;}
 }
 function draw(){
+ cancelIntensity();
  clearTimeout(resizeTimer);resizeThumbnails=()=>{};renderQueue?.stop();renderQueue=null;
  const generation=++version,grid=$('grid');grid.innerHTML='';layout.render(role,name=>slots[name]);
  const visible=filterLibrary(items,{query:$('search').value,filter});$('count').textContent=String(items.length);$('visible-count').textContent=String(visible.length);
@@ -190,4 +208,4 @@ function start(){
  // Native UXP capture uses PNG buffers, not browser Canvas/Worker APIs.
  draw();void refresh();timer=setInterval(()=>void refresh(),1200);
 }
-uxp.entrypoints.setup({panels:{navigator:{show(){start();},hide(){void comparison?.set(false);},destroy(){void comparison?.set(false);clearInterval(timer);clearTimeout(resizeTimer);renderQueue?.stop();version++;started=false;}}},plugin:{create(){},destroy(){void comparison?.set(false);clearInterval(timer);clearTimeout(resizeTimer);renderQueue?.stop();version++;}}});
+uxp.entrypoints.setup({panels:{navigator:{show(){if(started)syncIntensity();start();},hide(){cancelIntensity();void comparison?.set(false);},destroy(){cancelIntensity();void comparison?.set(false);clearInterval(timer);clearTimeout(resizeTimer);renderQueue?.stop();version++;started=false;}}},plugin:{create(){},destroy(){cancelIntensity();void comparison?.set(false);clearInterval(timer);clearTimeout(resizeTimer);renderQueue?.stop();version++;}}});
