@@ -6,6 +6,8 @@
 
 **v0.5.0 follow-up:** adaptive preview resolution and timeline-only original comparison are implemented and covered by automated tests. Native effect v0.2.0 adds stage-name fields and bypass. Post-restart host verification passed for stage names, physical hold/release and save/reopen on 2026-11-11; see the validation report for scope and remaining stress tests.
 
+**v0.5.1:** Creative intensity updates the timeline after a 500 ms drag pause, with immediate release flush. Automated debounce/cancellation coverage and real pre-release rendering/save-reopen checks passed.
+
 ## Accepted product decisions
 
 - Technical conversion and creative look are separate ordered stages.

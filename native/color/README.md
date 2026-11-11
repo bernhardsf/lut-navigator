@@ -1,6 +1,6 @@
 # LUT Navigator Color (experimental)
 
-Independent native CPU effect for Premiere Pro. UXP sets its own parameters directly; no Lumetri private data, UI automation, Accessibility helper or vendor effect is involved. The panel adds one effect when absent and reuses it on subsequent clicks. Technical conversion runs before Creative; Creative intensity is 0–100%.
+Independent native CPU effect for Premiere Pro. UXP sets its own parameters directly; no Lumetri private data, UI automation, Accessibility helper or vendor effect is involved. The panel adds one effect when absent and reuses it on subsequent clicks. Technical conversion runs before Creative; Creative intensity is 0–100%. The panel updates the selected clip after a 500 ms pause in slider movement and flushes the final value immediately on release. Pending changes are cancelled when the control is replaced or the panel is hidden; host guards still reject a changed clip, LUT or animated parameter.
 
 ## Controls in v0.2.0
 

@@ -49,3 +49,11 @@ Local evidence: `.local/regular-validation/native-*.png`, `native-graded-export.
 ## Remaining release gates
 
 GPU/performance on representative 4K timelines; HDR/wide gamut/alpha footage; Windows/Intel builds; notarized distribution; project-specific asset collection/relink UI; preview color-management comparison; multiple clip/batch workflows. The asset directory is an external project dependency, documented in the native README. Do not call this a production-complete color engine.
+
+## v0.5.1 live intensity — 2026-11-11
+
+Creative slider input schedules a host write after 500 ms without further movement; release applies immediately. Writes are serialized, duplicate release values are skipped, pending writes are cancelled on control replacement/hide, and the existing host target/LUT/animation guards remain active. Other thumbnails are not redrawn.
+
+53 core/adapter and 24 browser/simulated-host tests pass. The new clock-controlled browser test verifies no early write, latest-value debounce, input-only application without release, duplicate-release suppression, unchanged original thumbnail, and cancellation on stage switch.
+
+Actual installed v0.5.1, regular Premiere 26.5.2, disposable fixture: a five-second mouse hold at the Creative slider changed native intensity from 100% to 38% before mouse release. A host export taken during that hold differs from the 100% output. The after-release and save/reopen outputs match the during-hold output exactly. Native effect v0.2.0 is unchanged; no host restart was needed. Evidence: ignored `v051-*.png` and `v051-during-slider.json`.

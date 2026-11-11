@@ -10,7 +10,7 @@ An Adobe Premiere Pro UXP extension for comparing `.cube` LUTs on the current se
 - Hold for original bypasses both Navigator LUT stages on the selected clip in Premiere; thumbnails stay unchanged.
 - Compact panel with English, Japanese, Spanish and German interfaces.
 
-**Experimental v0.5.0:** select one timeline video clip and click a LUT. Our independent **LUT Navigator Color** native effect is added if needed, then updated directly through the API—no dropdown clicks or Accessibility helper. Technical and Creative stages and Creative intensity are supported.
+**Experimental v0.5.1:** select one timeline video clip and click a LUT. Our independent **LUT Navigator Color** native effect is added if needed, then updated directly through the API—no dropdown clicks or Accessibility helper. Technical and Creative stages are supported. Creative intensity updates Premiere after a 0.5-second pause while dragging, or immediately on release.
 
 Tested in regular Premiere 26.5.2 on Apple silicon: actual thumbnail application, rendered frames, stage replacement/reset, intensity, save/reopen and a ProRes export. This is a CPU development build; HDR, wider host support and production performance remain unverified. [Validation and limits](docs/NATIVE_COLOR_VALIDATION.md).
 
