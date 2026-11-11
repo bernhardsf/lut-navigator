@@ -1,3 +1,5 @@
+import {createMomentaryBypass} from '../core/momentary-bypass.js';
+import {thumbnailDimensions,resizeFrame} from '../core/thumbnail.js';
 import {createNativeColor} from '../adapters/native-color.js';
 import {createColorAssetStore} from '../core/color-asset.js';
 import {createLutStore} from '../adapters/lut-store.js';
@@ -18,7 +20,8 @@ import {bindPanelControls} from '../panel-controls.js';
 const uxp=require('uxp'),ppro=require('premierepro');
 const host=createPremiereHost(ppro,uxp);
 const lutStore=createLutStore(),previewCache=createCache(24*1024*1024);
-let sourceRevision=0,renderSelected=()=>{};
+let comparison,comparisonRevision=0;
+let sourceRevision=0,renderSelected=()=>{},resizeThumbnails=()=>{},resizeTimer;
 const libraryStorage=createLibraryStorage(uxp.storage.localFileSystem,localStorage);
 const $=id=>document.getElementById(id);
 let started=false,timer,busy=false,follow=true,frame=null,key='',version=0,items=[],filter='all',selected=null,role='creative',slots={technical:null,creative:null},original=false,panel,layout,failures=0;
@@ -34,7 +37,7 @@ function paintSelection(){layout.render(role,name=>slots[name]);markSelection($(
 let selectionRequest=0;
 async function selectItem(item){
  const request=++selectionRequest,requestedRole=role;
- if(selectionBusy||nativeColor?.busy||intensityBusy){status('Wait for the current LUT change.');return;}
+ if(selectionBusy||comparison?.busy||nativeColor?.busy||intensityBusy){status('Wait for the current LUT change.');return;}
  if(item){try{await lutStore.load(item);}catch{status('This LUT cannot be previewed or applied. Check the file format.');return;}}
  if(request!==selectionRequest||requestedRole!==role)return;
  slots[role]=item;if(item){item.usedAt=Date.now();persist(item);}syncSelection();paintSelection();
@@ -86,13 +89,13 @@ async function restoreLibrary(){
  catch{status('Could not restore saved LUT locations. Add the folder again.');}finally{restoring=false;}
 }
 function draw(){
- renderQueue?.stop();renderQueue=null;
+ clearTimeout(resizeTimer);resizeThumbnails=()=>{};renderQueue?.stop();renderQueue=null;
  const generation=++version,grid=$('grid');grid.innerHTML='';layout.render(role,name=>slots[name]);
  const visible=filterLibrary(items,{query:$('search').value,filter});$('count').textContent=String(items.length);$('visible-count').textContent=String(visible.length);
  $('empty-state').hidden=!!frame&&visible.length>0;$('empty-folder').hidden=items.length>0;message($('empty'),!frame?'Open a sequence to preview the current frame.':items.length?'No matching LUTs.':'Choose a LUT folder to browse your looks.');
  if(!frame)return;
- const source=frame,revision=sourceRevision,browsingRole=role,other=slots[role==='creative'?'technical':'creative'],showOriginal=original;
- const jobsByPath=new Map();
+ const source=frame,revision=sourceRevision,browsingRole=role,other=slots[role==='creative'?'technical':'creative'];
+ let thumbnailSource,pass=0;const jobsByPath=new Map();
  const pending=[];
  for(const item of [{path:'',name:t('No LUT / Original')},...visible]){
   const card=document.createElement('div');card.className='card';card.dataset.lutId=item.path;
@@ -105,30 +108,36 @@ function draw(){
   card.appendChild(choose);if(item.path)card.appendChild(favorite);grid.appendChild(card);
   let renderId=0;
   const job={card,async render(){
-   const id=++renderId,amount=browsingRole==='creative'?(item.strength??1):(other?.strength??1);
-   const cacheKey=JSON.stringify([revision,browsingRole,other?.path,item.path,amount,showOriginal]);
+   const id=++renderId,currentPass=pass,scaled=thumbnailSource,amount=browsingRole==='creative'?(item.strength??1):(other?.strength??1);
+   const cacheKey=JSON.stringify([revision,scaled.width,scaled.height,browsingRole,other?.path,item.path,amount]);
    let png=previewCache.get(cacheKey);
    if(!png){
-    const candidate=showOriginal?null:await lutStore.load(item.path?item:null),fixed=showOriginal?null:await lutStore.load(other);
-    if(generation!==version||id!==renderId)return;
+    const candidate=await lutStore.load(item.path?item:null),fixed=await lutStore.load(other);
+    if(generation!==version||id!==renderId||currentPass!==pass)return;
     const stages=browsingRole==='technical'?[candidate,fixed&&{lut:fixed,amount}]:[fixed,candidate&&{lut:candidate,amount}];
-    png=pngUrl({...source,pixels:renderPixels(source.pixels,stages.filter(Boolean))});previewCache.set(cacheKey,png,png.length*2);
+    png=pngUrl({...scaled,pixels:renderPixels(scaled.pixels,stages.filter(Boolean))});previewCache.set(cacheKey,png,png.length*2);
    }
-   if(generation===version&&id===renderId)image.src=png;
+   if(generation===version&&id===renderId&&currentPass===pass){image.src=png;image.dataset.renderWidth=String(scaled.width);}
   }};
   jobsByPath.set(item.path,job);pending.push(job);
  }
  renderSelected=item=>{const job=jobsByPath.get(item.path);if(job)void job.render().catch(()=>status('Could not render a LUT preview.'));};
  paintSelection();panel.layout();
  const root=document.querySelector('.library-scroll');
- renderQueue=createPreviewQueue({jobs:pending,renderAll:()=>renderAll,isVisible:job=>{
+ resizeThumbnails=()=>{
+  if(generation!==version)return;
+  const dimensions=thumbnailDimensions(source,panel.cardWidth);
+  if(thumbnailSource?.width===dimensions.width&&thumbnailSource?.height===dimensions.height)return;
+  pass++;renderQueue?.stop();thumbnailSource=resizeFrame(source,dimensions.width,dimensions.height);
+  renderQueue=createPreviewQueue({jobs:pending,renderAll:()=>renderAll,isVisible:job=>{
   const bounds=root.getBoundingClientRect(),rect=job.card.getBoundingClientRect();
   return rect.bottom>bounds.top&&rect.top<bounds.bottom&&rect.right>bounds.left&&rect.left<bounds.right;
  },onError:()=>{failures++;status('Could not render a LUT preview.');}});
-
+ };resizeThumbnails();
 }
+
 async function refresh(){
- if(busy||(!follow&&frame))return;busy=true;
+ if(busy||original||comparison?.busy||nativeColor.busy||(!follow&&frame))return;busy=true;const captureComparisonRevision=comparisonRevision;
  try{
   const context=await host.context();
   if(!context){if(frame){frame=null;key='';draw();}message($('connection-title'),'No active sequence');message($('connection-detail'),'Open a sequence to preview the current frame.');return;}
@@ -136,7 +145,7 @@ async function refresh(){
   if(context.key===key&&frame)return;
   const bytes=await host.capture(context);
   // Lock may have changed during the asynchronous capture.
-  if(!follow&&frame)return;
+  if(captureComparisonRevision!==comparisonRevision||original||comparison?.busy||nativeColor.busy||!follow&&frame)return;
   frame=decodeFrame(bytes);sourceRevision++;previewCache.clear();key=context.key;message($('source-label'),'Current sequence frame · includes existing effects');draw();
  }catch{failures++;status('Frame capture failed. Open a sequence and retry.');}finally{busy=false;}
 }
@@ -146,6 +155,7 @@ function sizePreviews(){
   const width=parseFloat(card.style.width)||card.clientWidth;
   card.querySelector('.choose img').style.height=`${Math.max(1,Math.round((width-2)*frame.height/frame.width))}px`;
  }
+ clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>resizeThumbnails(),160);
  renderQueue?.wake();
 }
 function start(){
@@ -161,7 +171,7 @@ function start(){
  const loadReference=document.createElement('sp-action-button');setControl(loadReference,'Image','Load clean reference PNG');$('details-content').appendChild(loadReference);
  loadReference.addEventListener('click',async()=>{
   if(nativeColor?.busy||intensityBusy)return;
-  try{const file=await uxp.storage.localFileSystem.getFileForOpening({types:['png'],allowMultiple:false});if(!file)return;const bytes=await file.read({format:uxp.storage.formats.binary});if(bytes.byteLength>32*1024*1024)throw Error('Image exceeds 32 MB');const next=fitFrame(decodeFrame(new Uint8Array(bytes)));frame=next;follow=false;sourceRevision++;previewCache.clear();setControl($('lock'),'LockClosed','Reference locked');$('lock').setAttribute('aria-pressed','true');message($('source-label'),'Imported reference · locked');draw();status('Clean reference loaded. Timeline effects are unchanged.');}catch{status('Could not load the reference. Choose an RGB PNG image.');}
+  try{const file=await uxp.storage.localFileSystem.getFileForOpening({types:['png'],allowMultiple:false});if(!file)return;const bytes=await file.read({format:uxp.storage.formats.binary});if(bytes.byteLength>32*1024*1024)throw Error('Image exceeds 32 MB');const next=fitFrame(decodeFrame(new Uint8Array(bytes)),960,960);frame=next;follow=false;sourceRevision++;previewCache.clear();setControl($('lock'),'LockClosed','Reference locked');$('lock').setAttribute('aria-pressed','true');message($('source-label'),'Imported reference · locked');draw();status('Clean reference loaded. Timeline effects are unchanged.');}catch{status('Could not load the reference. Choose an RGB PNG image.');}
  });
  bind('lock',()=>{follow=!follow;setControl($('lock'),follow?'LockOpen':'LockClosed',follow?'Following':'Reference locked');$('lock').setAttribute('aria-pressed',String(!follow));if(follow){key='';void refresh();}});
  bind('copy-path',async()=>{await navigator.clipboard.setContent({'text/plain':$('lut-path').value});status('LUT path copied. Confirm the file in Lumetri’s Browse dialog.');});
@@ -170,11 +180,14 @@ function start(){
  bind('prepare',guide);
  $('search').addEventListener('input',draw);$('tags').addEventListener('change',()=>{if(selected){selected.tags=$('tags').value.split(',').map(x=>x.trim()).filter(Boolean);persist(selected);}});
  for(const button of document.querySelectorAll('[data-filter]'))button.addEventListener('click',()=>{filter=button.dataset.filter;for(const other of document.querySelectorAll('[data-filter]')){other.classList.toggle('active',other===button);other.setAttribute('aria-pressed',String(other===button));}draw();});
- function hold(value){original=value;$('original').setAttribute('aria-pressed',String(value));draw();}
- $('original').addEventListener('pointerdown',()=>hold(true));document.addEventListener('pointerup',()=>{if(original)hold(false);});document.addEventListener('pointercancel',()=>{if(original)hold(false);});window.addEventListener('blur',()=>{if(original)hold(false);});
- $('original').addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();hold(true);}});$('original').addEventListener('keyup',()=>hold(false));
+ comparison=createMomentaryBypass({begin:()=>nativeColor.beginOriginal(),end:()=>nativeColor.endOriginal(),onChange:value=>{original=value;$('original').setAttribute('aria-pressed',String(value));status(value?'Original in Program Monitor · Navigator LUTs bypassed':'Navigator LUTs restored.');},onError:error=>{original=false;$('original').setAttribute('aria-pressed','false');status('LUT comparison stopped: {reason}',{reason:error.message});}});
+ function hold(value){comparisonRevision++;original=value;void comparison.set(value);}
+ $('original').addEventListener('pointerdown',event=>{if(event.button!==undefined&&event.button!==0)return;try{event.currentTarget.setPointerCapture?.(event.pointerId);}catch{}hold(true);});document.addEventListener('pointerup',()=>{if(original||comparison?.busy)hold(false);});document.addEventListener('pointercancel',()=>{if(original||comparison?.busy)hold(false);});window.addEventListener('blur',()=>{if(original||comparison?.busy)hold(false);});
+ $('original').addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();hold(true);}});document.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter')hold(false);});
+ $('original').addEventListener('lostpointercapture',()=>hold(false));
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)hold(false);});
  bind('diagnostics',async()=>{await navigator.clipboard.setContent({'text/plain':JSON.stringify({app:'LUT Navigator',version:APP_VERSION,host:'Premiere Pro',lutCount:items.length,captureAvailable:!!frame,applicationEngine:'native-color',parsedLutCacheBytes:lutStore.bytes,previewCacheBytes:previewCache.bytes,failures},null,2)});status('Diagnostics copied without project names or file paths.');});
  // Native UXP capture uses PNG buffers, not browser Canvas/Worker APIs.
  draw();void refresh();timer=setInterval(()=>void refresh(),1200);
 }
-uxp.entrypoints.setup({panels:{navigator:{show(){start();},destroy(){clearInterval(timer);renderQueue?.stop();version++;started=false;}}},plugin:{create(){},destroy(){clearInterval(timer);renderQueue?.stop();version++;}}});
+uxp.entrypoints.setup({panels:{navigator:{show(){start();},hide(){void comparison?.set(false);},destroy(){void comparison?.set(false);clearInterval(timer);clearTimeout(resizeTimer);renderQueue?.stop();version++;started=false;}}},plugin:{create(){},destroy(){void comparison?.set(false);clearInterval(timer);clearTimeout(resizeTimer);renderQueue?.stop();version++;}}});

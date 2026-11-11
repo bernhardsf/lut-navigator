@@ -1,3 +1,5 @@
+import {createCache} from './core/cache.js';
+import {thumbnailDimensions,resizeFrame} from './core/thumbnail.js';
 import {markSelection} from './selection.js';
 import {setupPanelLayout} from './panel-layout.js';
 import {message,t} from './i18n.js';
@@ -13,9 +15,9 @@ let role='creative',renderAll=false;
 try{renderAll=localStorage.getItem('lut-navigator:render-all')==='true';}catch{}
 let items=[], filter='all', selected='', locked=true, original=false, errors=0, sourceVersion=0, sequence=0, active=null, jobs=[], reference, observer;
 const worker=new Worker(new URL('./worker.js',import.meta.url),{type:'module'});
-const cache=new Map();let rerenderThumbnail=()=>{};
+const cache=createCache(24*1024*1024);let rerenderThumbnail=()=>{},resizeThumbnails=()=>{},resizeTimer;
 const prototype=setupPanelLayout();
-const panel=bindPanelControls({redraw:()=>{if(reference){drawGrid();updatePreview();}}});
+const panel=bindPanelControls({onLayout:()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>resizeThumbnails(),160);},redraw:()=>{if(reference){drawGrid();updatePreview();}}});
 setControl($('diagnostics'),'Copy','Copy diagnostics');
 $('render-all').checked=renderAll;
 $('render-all').onchange=()=>{renderAll=$('render-all').checked;try{localStorage.setItem('lut-navigator:render-all',String(renderAll));}catch{}drawGrid();};
@@ -23,9 +25,9 @@ function status(source,params){message($('status'),source,params);}
 function save(){try{localStorage.setItem('lut-navigator:v1',JSON.stringify(metadata))}catch{status('Could not save library preferences.');}}
 function paint(canvas,pixels,w,h){canvas.width=w;canvas.height=h;canvas.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(pixels),w,h),0,0);}
 function pump(){if(active||!jobs.length)return;active=jobs.shift();worker.postMessage({id:active.id,pixels:active.pixels,stages:active.stages});}
-worker.onmessage=({data})=>{const job=active;active=null;if(job&&job.id===data.id){if(data.error)status('Preview failed.');else{cache.set(job.key,data.pixels);if(cache.size>80)cache.delete(cache.keys().next().value);if(job.version===sourceVersion && job.canvas.isConnected && job.canvas.dataset.job===String(job.id))paint(job.canvas,data.pixels,job.w,job.h);}}pump();};
+worker.onmessage=({data})=>{const job=active;active=null;if(job&&job.id===data.id){if(data.error)status('Preview failed.');else{cache.set(job.key,data.pixels,data.pixels.byteLength);if(job.version===sourceVersion && job.canvas.isConnected && job.canvas.dataset.job===String(job.id))paint(job.canvas,data.pixels,job.w,job.h);}}pump();};
 worker.onerror=()=>{active=null;jobs=[];status('Preview worker failed. Reload the app to restart it.');};
-function enqueue(canvas,stages,key,pixels,w,h,priority=false){const id=++sequence;canvas.dataset.job=String(id);if(cache.has(key)){paint(canvas,cache.get(key),w,h);return;}const job={id,canvas,stages,key,pixels,w,h,version:sourceVersion};jobs=jobs.filter(j=>j.canvas!==canvas && j.canvas.isConnected);priority?jobs.unshift(job):jobs.push(job);pump();}
+function enqueue(canvas,stages,key,pixels,w,h,priority=false){const id=++sequence;canvas.dataset.job=String(id);const cached=cache.get(key);if(cached){paint(canvas,cached,w,h);return;}const job={id,canvas,stages,key,pixels,w,h,version:sourceVersion};jobs=jobs.filter(j=>j.canvas!==canvas && j.canvas.isConnected);priority?jobs.unshift(job):jobs.push(job);pump();}
 function creativeStage(item){return item?{lut:item.lut,amount:item.strength??1}:null;}
 function stages(){return [items.find(x=>x.id===$('technical').value)?.lut,creativeStage(items.find(x=>x.id===$('creative').value))].filter(Boolean);}
 function updatePreview(){const canvas=$('reference');if(original){canvas.dataset.job='original';paint(canvas,reference.data,reference.width,reference.height);}else enqueue(canvas,stages(),`main:${sourceVersion}:${$('technical').value}:${$('creative').value}:${items.find(x=>x.id===$('creative').value)?.strength??1}`,reference.data,reference.width,reference.height,true);message($('preview-label'),original?'Original':stages().length?'Preview only · Conversion → Look':'Original');}
@@ -51,7 +53,7 @@ function syncIntensity(){
 }
 function choose(item){selected=item?.id||'';$(role).value=selected;if(item){item.usedAt=Date.now();record(item);}$('selection').hidden=!item;$('selection-name').textContent=item?.name||'';$('tags').value=item?.tags.join(', ')||'';$('lumetri-guide').hidden=true;updatePreview();paintSelection();status(item?'Preview only · This LUT has not been applied in Premiere.':'Preview selection cleared. The project is unchanged.');}
 function drawGrid(){if(!reference)return;prototype.render(role,r=>items.find(item=>item.id===$(r).value));observer?.disconnect();jobs=jobs.filter(j=>j.canvas===$('reference'));const grid=$('grid');grid.replaceChildren();const visible=filterLibrary(items,{query:$('search').value,filter});$('count').textContent=items.length;$('visible-count').textContent=visible.length;$('empty-state').hidden=!!visible.length;$('empty-folder').hidden=items.length>0;message($('empty'),items.length?'No matching LUTs.':'Choose a LUT folder to browse your looks.');
-const small=document.createElement('canvas');const scale=Math.min(480/reference.width,320/reference.height,1);small.width=Math.max(1,Math.round(reference.width*scale));small.height=Math.max(1,Math.round(reference.height*scale));const full=document.createElement('canvas');paint(full,reference.data,reference.width,reference.height);small.getContext('2d').drawImage(full,0,0,small.width,small.height);const pixels=small.getContext('2d').getImageData(0,0,small.width,small.height).data;
+let small,pixels;
 const root=document.querySelector('.library-scroll');
 function schedule(canvas,priority=false){
  // Keep an existing render; promote pending cards as they enter view.
@@ -59,7 +61,7 @@ function schedule(canvas,priority=false){
  const item=items.find(x=>x.id===canvas.dataset.item);
  const technical=items.find(x=>x.id===$('technical').value),creative=items.find(x=>x.id===$('creative').value);
  const candidateStages=role==='technical'?[item?.lut,creativeStage(creative)]:[technical?.lut,creativeStage(item)];
- enqueue(canvas,original?[]:candidateStages.filter(Boolean),`thumb:${sourceVersion}:${role}:${(role==='technical'?creative:technical)?.id||''}:${item?.id||'original'}:${(role==='technical'?creative:item)?.strength??1}:${original}`,pixels,small.width,small.height,priority);
+ enqueue(canvas,candidateStages.filter(Boolean),`thumb:${sourceVersion}:${small.width}x${small.height}:${role}:${(role==='technical'?creative:technical)?.id||''}:${item?.id||'original'}:${(role==='technical'?creative:item)?.strength??1}`,pixels,small.width,small.height,priority);
 }
 rerenderThumbnail=id=>{const canvas=Array.from($('grid').querySelectorAll('canvas')).find(canvas=>canvas.dataset.item===id);if(canvas){delete canvas.dataset.job;schedule(canvas,true);}};
 observer=new IntersectionObserver(entries=>{for(const entry of entries){
@@ -68,6 +70,13 @@ observer=new IntersectionObserver(entries=>{for(const entry of entries){
  else if(!renderAll){const index=jobs.findIndex(job=>job.canvas===canvas);if(index>=0){jobs.splice(index,1);delete canvas.dataset.job;}}
 }},{root,rootMargin:'0px'});
 for(const item of [{id:'',name:t('No LUT / Original'),tags:[],lut:null},...visible]){const card=document.createElement('article');card.className='card';card.dataset.lutId=item.id;const button=document.createElement('button');button.className='choose';button.setAttribute('aria-pressed',String(selected===item.id));button.setAttribute('aria-label',t('Preview {name}',{name:item.name}));const canvas=document.createElement('canvas');canvas.width=200;canvas.height=100;canvas.dataset.item=item.id;const copy=document.createElement('span');copy.className='card-copy';const title=document.createElement('strong');title.textContent=item.name;const info=document.createElement('small');info.textContent=item.tags.join(' · ')||(item.lut?`${item.lut.size}³ · 3D CUBE`:'');copy.append(title,info);button.append(canvas,copy);button.onclick=()=>choose(item.lut?item:null);if(!item.lut)button.title=t('Clear this stage; keep the other stage.');const favorite=document.createElement('button');favorite.className='favorite';setControl(favorite,item.favorite?'Star':'StarOutline');favorite.setAttribute('aria-label',t('Favorite {name}',{name:item.name}));favorite.setAttribute('aria-pressed',String(item.favorite));favorite.onclick=()=>{item.favorite=!item.favorite;record(item);drawGrid();};if(selected===item.id){const badge=document.createElement('span');badge.className='selection-badge';message(badge,'Selected');button.append(badge);}card.append(button);if(item.lut)card.append(favorite);grid.append(card);observer.observe(canvas);}paintSelection();panel.layout();
+resizeThumbnails=()=>{
+ const dims=thumbnailDimensions(reference,panel.cardWidth);if(small?.width===dims.width&&small?.height===dims.height)return;
+ small=resizeFrame({width:reference.width,height:reference.height,pixels:reference.data},dims.width,dims.height);pixels=small.pixels;
+ jobs=jobs.filter(job=>job.canvas===$('reference'));
+ const bounds=root.getBoundingClientRect();
+ for(const canvas of grid.querySelectorAll('canvas')){delete canvas.dataset.job;const rect=canvas.getBoundingClientRect();canvas.style.aspectRatio=`${reference.width} / ${reference.height}`;if(renderAll||rect.bottom>bounds.top&&rect.top<bounds.bottom)schedule(canvas);}
+};resizeThumbnails();
 if(renderAll){
  const bounds=root.getBoundingClientRect(),canvases=Array.from(grid.querySelectorAll('canvas'));
  const inView=canvas=>{const rect=canvas.getBoundingClientRect();return rect.bottom>bounds.top&&rect.top<bounds.bottom;};
@@ -89,7 +98,7 @@ $('clear-role').onclick=()=>choose(null);
 for(const stage of ['technical','creative'])$(stage).onchange=()=>{role=stage;choose(items.find(x=>x.id===$(stage).value));};
 $('tags').onchange=()=>{const item=items.find(x=>x.id===selected);if(item){item.tags=$('tags').value.split(',').map(x=>x.trim()).filter(Boolean);record(item);drawGrid();}};
 $('lock').onclick=()=>{locked=!locked;setControl($('lock'),locked?'LockClosed':'LockOpen',locked?'Reference locked':'Reference unlocked');$('lock').setAttribute('aria-pressed',String(locked));status(locked?'Reference is locked.':'Reference is unlocked. The generated demo follows a simulated playhead; imported images remain still.');};
-function hold(value){original=value;$('original').setAttribute('aria-pressed',String(value));updatePreview();drawGrid();}
+function hold(value){original=value;$('original').setAttribute('aria-pressed',String(value));updatePreview();}
 $('original').onpointerdown=e=>{e.currentTarget.setPointerCapture(e.pointerId);hold(true);};$('original').onpointerup=()=>hold(false);$('original').onpointercancel=()=>hold(false);window.addEventListener('blur',()=>hold(false));
 window.addEventListener('keydown',e=>{if(e.code==='Space'&&!['INPUT','SELECT','TEXTAREA','BUTTON'].includes(e.target.tagName)){e.preventDefault();hold(true);}});window.addEventListener('keyup',e=>{if(e.code==='Space'&&original)hold(false);});$('original').onkeydown=e=>{if(e.code==='Space'||e.code==='Enter'){e.preventDefault();hold(true);}};$('original').onkeyup=()=>hold(false);
 $('import').onclick=()=>$('lut-files').click();$('folder').onclick=()=>$('lut-folder').click();$('empty-folder').onclick=()=>$('lut-folder').click();

@@ -309,3 +309,10 @@ const nativeColorCopy={
  'LUT Navigator Color applies LUTs directly to the selected clip. Its native effect must be installed. LUT assets are stored in your user Library; include that library when moving projects.':['LUT Navigator Color は選択したクリップに LUT を直接適用します。ネイティブエフェクトのインストールが必要です。LUT データはユーザーの Library に保存されます。プロジェクトを移すときはこのデータもコピーしてください。','LUT Navigator Color aplica LUTs directamente al clip seleccionado. Debes instalar su efecto nativo. Los datos LUT se guardan en tu Library de usuario; cópialos también al trasladar proyectos.','LUT Navigator Color wendet LUTs direkt auf den ausgewählten Clip an. Der native Effekt muss installiert sein. LUT-Daten liegen in deiner Benutzer-Library; beim Übertragen von Projekten diese Daten mitnehmen.']
 };
 for(const [source,values]of Object.entries(nativeColorCopy))for(const [index,locale]of ['ja','es','de'].entries())catalogs[locale][source]=values[index];
+
+const comparisonCopy={
+ 'Original in Program Monitor · Navigator LUTs bypassed':['プログラムモニターに元の映像を表示 · Navigator LUT をバイパス','Original en el monitor de programa · LUTs de Navigator desactivadas','Original im Programmmonitor · Navigator-LUTs umgangen'],
+ 'Navigator LUTs restored.':['Navigator LUT を復元しました。','LUTs de Navigator restauradas.','Navigator-LUTs wiederhergestellt.'],
+ 'LUT comparison stopped: {reason}':['LUT の比較を停止しました: {reason}','Comparación de LUT detenida: {reason}','LUT-Vergleich gestoppt: {reason}']
+};
+for(const [source,values]of Object.entries(comparisonCopy))for(const [index,locale]of ['ja','es','de'].entries())catalogs[locale][source]=values[index];

@@ -174,3 +174,12 @@ test('icon-only controls stay centered at wide and narrow panel sizes',async({pa
  await expect(page.locator('#original [data-icon=Switch]')).toHaveCount(1);
  await expect(page.locator('#folder [data-icon=FolderAdd]')).toHaveCount(1);
 });
+
+test('prototype hold compares the reference without replacing or painting thumbnails',async({page})=>{
+ await page.goto('/');await expect(page.locator('.card')).toHaveCount(7);await page.locator('.choose').nth(2).click();
+ await expect.poll(()=>page.locator('.choose canvas').nth(2).evaluate(el=>el.width)).toBeGreaterThan(200);
+ await page.evaluate(()=>{window.savedThumbs=[...document.querySelectorAll('.choose canvas')].map(node=>({node,pixels:node.toDataURL(),job:node.dataset.job}));});
+ await page.locator('#original').dispatchEvent('keydown',{code:'Space'});await expect(page.locator('#original')).toHaveAttribute('aria-pressed','true');
+ await page.locator('#original').dispatchEvent('keyup',{code:'Space'});await expect(page.locator('#original')).toHaveAttribute('aria-pressed','false');
+ expect(await page.evaluate(()=>window.savedThumbs.every(({node,pixels,job},i)=>node===document.querySelectorAll('.choose canvas')[i]&&node.toDataURL()===pixels&&node.dataset.job===job))).toBe(true);
+});

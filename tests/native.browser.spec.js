@@ -2,9 +2,9 @@ import {APP_VERSION} from '../src/version.js';
 import {test,expect} from '@playwright/test';
 import {readFile} from 'node:fs/promises';
 // Simulated Adobe APIs verify the bundled native entrypoint, not UXP compatibility.
-async function openNative(page,count=1,helper=false,hasLumetri=true){
+async function openNative(page,count=1,helper=false,hasLumetri=true,largeFrame=false){
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
- await page.addInitScript(({count,helper,hasLumetri})=>{
+ await page.addInitScript(({count,helper,hasLumetri,largeFrame})=>{
   let png;
   delete window.TextEncoder;delete window.TextDecoder;
   const cube='LUT_3D_SIZE 2\n0 0 0\n1 0 0\n0 1 0\n1 1 0\n0 0 1\n1 0 1\n0 1 1\n1 1 1';
@@ -13,15 +13,15 @@ async function openNative(page,count=1,helper=false,hasLumetri=true){
   window.nativeIntensity=12;window.intensityWrites=[];
   const intensity={displayName:'Creative intensity',isTimeVarying:()=>false,getStartValue:()=>({value:{value:window.nativeIntensity}}),createKeyframe:value=>({value}),createSetValueAction:key=>()=>{window.nativeIntensity=key.value;window.intensityWrites.push(key.value);}};
   const assetParam=name=>{let value=0;return {displayName:name,isTimeVarying:async()=>false,getStartValue:async()=>({value:{value}}),createKeyframe:v=>({value:v}),createSetValueAction:key=>()=>{value=key.value;}};};
-  const params=[...['Technical','Creative'].flatMap(stage=>Array.from({length:8},(_,i)=>assetParam(stage+' asset '+(i+1)))),intensity];
+  const params=[...['Technical','Creative'].flatMap(stage=>Array.from({length:8},(_,i)=>assetParam(stage+' asset '+(i+1)))),intensity,assetParam('Technical LUT'),assetParam('Creative LUT'),assetParam('Bypass LUTs')];window.bypassParam=params.at(-1);
   const matches=['AE.ADBE Opacity','AE.ADBE Motion',...(hasLumetri?['AE.ADBE Lumetri']:[])];window.nativeEffects=matches;window.appendedEffects=0;
   const clip={getName:async()=> 'Test clip',getTrackIndex:async()=>0,getStartTime:async()=>({ticks:'0'}),getEndTime:async()=>({ticks:'100'}),getProjectItem:async()=>({getMediaFilePath:async()=>'/test/reference.png'}),getComponentChain:async()=>({getComponentCount:async()=>matches.length,createAppendComponentAction:component=>()=>{matches.push(component.matchName);window.appendedEffects++;},getComponentAtIndex:async i=>({getMatchName:async()=>matches[i],getParamCount:()=>params.length,getParam:j=>params[j]})})};
   sequence.getSelection=async()=>({getTrackItems:async()=>[clip]});
-  const ppro={VideoFilterFactory:{createComponent:async matchName=>({matchName})},Project:{getActiveProject:async()=>({path:'/test/project.prproj',getActiveSequence:async()=>sequence,lockedAccess:fn=>fn(),executeTransaction:fn=>{fn({addAction:a=>a()});return true;}})},ClipProjectItem:{cast:x=>x},Exporter:{exportSequenceFrame:async()=>true}};
+  const ppro={VideoFilterFactory:{createComponent:async matchName=>({matchName})},Project:{getActiveProject:async()=>({path:'/test/project.prproj',getActiveSequence:async()=>sequence,lockedAccess:fn=>fn(),executeTransaction:fn=>{fn({addAction:a=>a()});return true;}})},ClipProjectItem:{cast:x=>x},Exporter:{exportSequenceFrame:async()=>{window.frameCaptures=(window.frameCaptures||0)+1;return true;}}};
   const assetFiles=new Map(),assetFolder={getEntry:async name=>{if(['LUT Navigator','Color','assets'].includes(name))return assetFolder;if(!assetFiles.has(name))throw Error('missing');return assetFiles.get(name);},createFile:async name=>{let bytes;const f={write:async b=>{bytes=b;},read:async()=>bytes};assetFiles.set(name,f);return f;}};
-  const uxp={shell:{openExternal:async url=>{window.openedProjectUrl=url;return '';}},entrypoints:{setup:definition=>{if(typeof definition.plugin.create!=='function')throw Error('Missing plugin create lifecycle');setTimeout(()=>{definition.plugin.create();const c=document.createElement('canvas');c.width=8;c.height=4;const context=c.getContext('2d');context.fillStyle='red';context.fillRect(0,0,8,4);png=Uint8Array.from(atob(c.toDataURL().split(',')[1]),x=>x.charCodeAt(0));definition.panels.navigator.show();},0);}},storage:{formats:{binary:'binary'},localFileSystem:{getEntryWithUrl:async()=>assetFolder,getTemporaryFolder:async()=>({nativePath:'/temp',getEntry:async()=>({read:async()=>png.buffer}),createFile:async()=>({nativePath:'/temp/frame.png',read:async()=>png.buffer,delete:async()=>{}})}),createPersistentToken:async entry=>entry.nativePath,getEntryForPersistentToken:async token=>token==='/test'?({name:'test',nativePath:'/test',isFolder:true,getEntries:async()=>files()}):files().find(file=>file.nativePath===token),getFolder:async()=>({name:'test',nativePath:'/test',isFolder:true,getEntries:async()=>files()}),getFileForOpening:async()=>files()}}};
+  const uxp={shell:{openExternal:async url=>{window.openedProjectUrl=url;return '';}},entrypoints:{setup:definition=>{if(typeof definition.plugin.create!=='function')throw Error('Missing plugin create lifecycle');setTimeout(()=>{definition.plugin.create();const c=document.createElement('canvas');c.width=largeFrame?960:8;c.height=largeFrame?540:4;const context=c.getContext('2d');context.fillStyle='red';context.fillRect(0,0,c.width,c.height);png=Uint8Array.from(atob(c.toDataURL().split(',')[1]),x=>x.charCodeAt(0));definition.panels.navigator.show();},0);}},storage:{formats:{binary:'binary'},localFileSystem:{getEntryWithUrl:async()=>assetFolder,getTemporaryFolder:async()=>({nativePath:'/temp',getEntry:async()=>({read:async()=>png.buffer}),createFile:async()=>({nativePath:'/temp/frame.png',read:async()=>png.buffer,delete:async()=>{}})}),createPersistentToken:async entry=>entry.nativePath,getEntryForPersistentToken:async token=>token==='/test'?({name:'test',nativePath:'/test',isFolder:true,getEntries:async()=>files()}):files().find(file=>file.nativePath===token),getFolder:async()=>({name:'test',nativePath:'/test',isFolder:true,getEntries:async()=>files()}),getFileForOpening:async()=>files()}}};
   window.require=name=>name==='uxp'?uxp:name==='os'?{homedir:()=>'/test-home'}:ppro;
- },{count,helper,hasLumetri});
+ },{count,helper,hasLumetri,largeFrame});
  await page.route('**/native-test',route=>route.fulfill({contentType:'text/html',body:readFileSyncHTML}));
  await page.route('**/index.js',async route=>route.fulfill({contentType:'text/javascript',body:await readFile('dist/index.js','utf8')}));
  await page.route('**/style.css',async route=>route.fulfill({contentType:'text/css',body:await readFile('dist/style.css','utf8')}));
@@ -123,4 +123,23 @@ test('native thumbnail adds its own effect once and preserves an existing Lumetr
  await look.click();await expect(page.locator('#status')).toHaveText('LUT Navigator Color · Creative: My look');
  expect(await page.evaluate(()=>window.appendedEffects)).toBe(1);
  expect(await page.evaluate(()=>window.nativeEffects)).toEqual(['AE.ADBE Opacity','AE.ADBE Motion','AE.ADBE Lumetri','AE.org.bernhardsf.LUTNavigatorColor']);expect(errors).toEqual([]);
+});
+
+test('hold bypasses the host effect while keeping every thumbnail unchanged, blur restores it',async({page})=>{
+ const errors=await openNative(page);await page.locator('#import').click();await page.locator('.choose').nth(1).click();await expect(page.locator('#status')).toContainText('Creative: My look');
+ await page.evaluate(()=>{window.heldImages=[...document.querySelectorAll('.choose img')].map(node=>({node,src:node.src}));window.thumbMutations=[];new MutationObserver(records=>window.thumbMutations.push(...records)).observe(document.querySelector('#grid'),{childList:true,subtree:true,attributes:true,attributeFilter:['src']});});
+ const button=page.locator('#original');await button.dispatchEvent('pointerdown',{button:0});await expect(button).toHaveAttribute('aria-pressed','true');
+ expect(await page.evaluate(async()=>Boolean((await window.bypassParam.getStartValue()).value.value))).toBe(true);
+ await page.evaluate(()=>window.dispatchEvent(new Event('blur')));await expect(button).toHaveAttribute('aria-pressed','false');
+ expect(await page.evaluate(async()=>Boolean((await window.bypassParam.getStartValue()).value.value))).toBe(false);
+ expect(await page.evaluate(()=>window.heldImages.every(({node,src},i)=>node===document.querySelectorAll('.choose img')[i]&&node.src===src)&&window.thumbMutations.length===0)).toBe(true);expect(errors).toEqual([]);
+});
+test('native thumbnail resolution follows the size slider without recapturing or replacing image nodes',async({page})=>{
+ await page.setViewportSize({width:1400,height:1000});const errors=await openNative(page,1,false,false,true);await page.locator('#import').click();
+ const image=page.locator('.choose img').first();await expect(image).toHaveAttribute('data-render-width',/^[0-9]+$/);
+ const expectedWidth=()=>page.locator('.card').first().evaluate(el=>Math.min(960,Math.ceil((parseFloat(el.style.width)-2)/32)*32));
+ await page.evaluate(()=>{window.firstImage=document.querySelector('.choose img');window.initialCaptures=window.frameCaptures;});
+ const slider=page.locator('#preview-size');await slider.evaluate(el=>{el.value=160;el.dispatchEvent(new Event('input'));});await expect(image).toHaveAttribute('data-render-width',String(await expectedWidth()));expect(Number(await image.getAttribute('data-render-width'))).toBeLessThan(250);
+ await slider.evaluate(el=>{el.value=600;el.dispatchEvent(new Event('input'));});await expect(image).toHaveAttribute('data-render-width',String(await expectedWidth()));expect(Number(await image.getAttribute('data-render-width'))).toBeGreaterThan(550);
+ expect(await page.evaluate(()=>window.firstImage===document.querySelector('.choose img')&&window.frameCaptures===window.initialCaptures)).toBe(true);expect(errors).toEqual([]);
 });

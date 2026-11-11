@@ -13,7 +13,8 @@ export function createPremiereHost(ppro,uxp,{sleep=ms=>new Promise(resolve=>setT
    const folder=await fs.getTemporaryFolder();
    const name=`navigator-frame-${Date.now()}.png`;
    const frame=await context.sequence.getFrameSize();
-   const width=480,height=Math.max(1,Math.round(width*frame.height/frame.width));
+   const scale=Math.min(1,960/frame.width,960/frame.height);
+   const width=Math.max(1,Math.round(frame.width*scale)),height=Math.max(1,Math.round(frame.height*scale));
    if(!Number.isFinite(height)||height>1920)throw Error('Unsupported sequence frame size');
    const file=await folder.createFile(name,{overwrite:true});
    try{
