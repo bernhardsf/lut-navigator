@@ -72,3 +72,14 @@ Persistent locations, lazy bounded LUT loading, optimized interpolation, native 
 ## 0.3.1 follow-up — 2026-11-10
 
 Fixed completed-PNG capture readiness, Creative-section parameter identification and nested numeric readback, stored intensity application, and None-menu reset. Regular-host verification now replaces the previous startup blocker. The successful fixture does not establish general layout reliability; stale Adobe accessibility bounds remain a release blocker. Full grid virtualization and authoritative project-used-LUT export remain future work rather than completed features.
+
+
+## 0.5.2 preview and selection follow-up — 2026-11-11
+
+Accept one video component chain plus selected audio; reject audio-only, empty and multiple-video selections. The panel changes its selected LUT only after the native adapter succeeds. Existing rendered-output validation remains the baseline; the new linked-audio case still needs live host output/save-reopen verification.
+
+Native preview loading now uses a versioned, checksum-validated binary cache in UXP plugin data, bounded to 256 MiB. File path, size and modification time identify entries after import/rescan; memory entries retain existing session semantics until rescan. Missing metadata or storage failure falls back to parsing the source. No project-required native assets are evicted. Visible previews take priority over two nearby rows, with render-all last. This changes scheduling/loading only, not final pixel quality.
+
+Validation: 60 core/adapter and 25 browser tests pass, including corruption fallback, disk eviction, file changes, linked audio, rejected-selection UI, queue priority and existing intensity/hold behavior. Node-only 65-point LUT median of five: text parse 267.9 ms; checksummed cache decode 21.9 ms (no disk/UXP time). Real host performance remains unmeasured. Browser prototype rendering is unchanged; these optimizations target the native UXP pipeline.
+
+UXP storage reference: https://developer.adobe.com/premiere-pro/uxp/uxp-api/reference-js/modules/uxp/persistent-file-storage/storage
