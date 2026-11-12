@@ -1,0 +1,22 @@
+// Private test distribution: compiled panel/effect only, never LUTs or user projects.
+import {readFile,mkdir,mkdtemp,rm,cp,writeFile,access} from 'node:fs/promises';
+import {execFileSync} from 'node:child_process';
+import {resolve,join} from 'node:path';
+import {tmpdir} from 'node:os';
+if(process.platform!=='darwin'||process.arch!=='arm64')throw Error('Package on Apple silicon macOS.');
+const {version}=JSON.parse(await readFile('package.json','utf8'));
+const plugin=resolve('.local/native-color/LUTNavigatorColor.plugin');
+const panel=resolve(`builds/LUT-Navigator-${version}-dev.ccx`);
+await access(panel);
+execFileSync('codesign',['--verify','--deep','--strict',plugin]);
+const name=`LUT-Navigator-${version}-macOS-arm64-test`,staging=await mkdtemp(join(tmpdir(),'lut-navigator-package-')),directory=join(staging,name);
+await mkdir(directory,{recursive:true});
+await cp(plugin,join(directory,'LUTNavigatorColor.plugin'),{recursive:true});
+await cp(panel,join(directory,`LUT-Navigator-${version}-dev.ccx`));
+for(const [source,destination] of [['LICENSE','LICENSE'],['dist/THIRD_PARTY_LICENSES.txt','THIRD_PARTY_LICENSES.txt'],['docs/SECOND_MAC.md','INSTALL.md']])await cp(source,join(directory,destination));
+const commit=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
+await writeFile(join(directory,'BUILD.txt'),`Panel ${version}\nNative effect 0.2.0\nArchitecture arm64\nPackaging source ${commit}\nhttps://github.com/bernhardsf/lut-navigator\n`);
+const zip=resolve('builds',name+'.zip');
+execFileSync('ditto',['-c','-k','--sequesterRsrc','--keepParent',directory,zip]);
+await rm(staging,{recursive:true,force:true});
+console.log(zip);

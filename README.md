@@ -18,6 +18,10 @@ The v0.5.0 comparison and Effect Controls name fields require native effect v0.2
 
 Install the [native effect](native/color/README.md) as well as the panel. Projects depend on the effect and its LUT asset library; copy both when moving to another computer. No LUT packs are included.
 
+## Install on another Mac
+
+Use the private [v0.5.1 Apple silicon test download](https://github.com/bernhardsf/lut-navigator/releases/tag/v0.5.1), which includes the panel and native effect. [Installation, project transfer, and clone/pull instructions](docs/SECOND_MAC.md). No Adobe SDKs are needed for the prebuilt download.
+
 ## Build and test
 
 Requires Node.js 22+, Python 3, and Premiere Pro 26+. Native fixture testing covers macOS Premiere 26.5.2; other host versions and layouts need validation.
