@@ -2,11 +2,17 @@ export const COLOR_MATCH='AE.org.bernhardsf.LUTNavigatorColor';
 export async function colorTarget(pp){
  const project=await pp.Project.getActiveProject(),sequence=project&&await project.getActiveSequence();
  if(!project?.path||!sequence)throw Error('Open a saved project and select one timeline video clip.');
- const selected=await(await sequence.getSelection()).getTrackItems();if(selected.length!==1)throw Error('Select exactly one timeline video clip.');
- const item=selected[0];if(typeof item.getComponentChain!=='function')throw Error('Select a timeline video clip.');
- const chain=await item.getComponentChain(),matches=[],effects=[];
- for(let i=0;i<await chain.getComponentCount();i++){const e=await chain.getComponentAtIndex(i),match=await e.getMatchName();matches.push(match);if(match===COLOR_MATCH)effects.push(e);}
- if(!matches.includes('AE.ADBE Motion')||!matches.includes('AE.ADBE Opacity'))throw Error('Select a timeline video clip.');
+ const selected=await(await sequence.getSelection()).getTrackItems(),videos=[];
+ // Premiere includes linked audio in the selection. Target the sole video
+ // component chain, never count audio as another video or choose among videos.
+ for(const item of selected){
+  if(typeof item.getComponentChain!=='function')continue;
+  const chain=await item.getComponentChain(),matches=[],effects=[];
+  for(let i=0;i<await chain.getComponentCount();i++){const e=await chain.getComponentAtIndex(i),match=await e.getMatchName();matches.push(match);if(match===COLOR_MATCH)effects.push(e);}
+  if(matches.includes('AE.ADBE Motion')&&matches.includes('AE.ADBE Opacity'))videos.push({item,chain,matches,effects});
+ }
+ if(videos.length!==1)throw Error(videos.length?'Select only one video clip; linked audio can stay selected.':'Select a video clip in the timeline, then click a LUT.');
+ const {item,chain,matches,effects}=videos[0];
  if(effects.length>1)throw Error('This clip has more than one LUT Navigator Color effect. Choose which one to keep first.');
  const media=pp.ClipProjectItem.cast(await item.getProjectItem());
  const identity={project:project.path,sequence:String(sequence.guid),track:await item.getTrackIndex(),start:String((await item.getStartTime()).ticks),end:String((await item.getEndTime()).ticks),media:await media.getMediaFilePath(),matches};

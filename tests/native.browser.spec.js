@@ -16,7 +16,8 @@ async function openNative(page,count=1,helper=false,hasLumetri=true,largeFrame=f
   const params=[...['Technical','Creative'].flatMap(stage=>Array.from({length:8},(_,i)=>assetParam(stage+' asset '+(i+1)))),intensity,assetParam('Technical LUT'),assetParam('Creative LUT'),assetParam('Bypass LUTs')];window.bypassParam=params.at(-1);
   const matches=['AE.ADBE Opacity','AE.ADBE Motion',...(hasLumetri?['AE.ADBE Lumetri']:[])];window.nativeEffects=matches;window.appendedEffects=0;
   const clip={getName:async()=> 'Test clip',getTrackIndex:async()=>0,getStartTime:async()=>({ticks:'0'}),getEndTime:async()=>({ticks:'100'}),getProjectItem:async()=>({getMediaFilePath:async()=>'/test/reference.png'}),getComponentChain:async()=>({getComponentCount:async()=>matches.length,createAppendComponentAction:component=>()=>{matches.push(component.matchName);window.appendedEffects++;},getComponentAtIndex:async i=>({getMatchName:async()=>matches[i],getParamCount:()=>params.length,getParam:j=>params[j]})})};
-  sequence.getSelection=async()=>({getTrackItems:async()=>[clip]});
+  const audio={getComponentChain:async()=>({getComponentCount:async()=>1,getComponentAtIndex:async()=>({getMatchName:async()=>'AE.ADBE Volume'})})};
+  window.videoSelectionCount=1;sequence.getSelection=async()=>({getTrackItems:async()=>[...Array(window.videoSelectionCount).fill(clip),audio]});
   const ppro={VideoFilterFactory:{createComponent:async matchName=>({matchName})},Project:{getActiveProject:async()=>({path:'/test/project.prproj',getActiveSequence:async()=>sequence,lockedAccess:fn=>fn(),executeTransaction:fn=>{fn({addAction:a=>a()});return true;}})},ClipProjectItem:{cast:x=>x},Exporter:{exportSequenceFrame:async()=>{window.frameCaptures=(window.frameCaptures||0)+1;return true;}}};
   const assetFiles=new Map(),assetFolder={getEntry:async name=>{if(['LUT Navigator','Color','assets'].includes(name))return assetFolder;if(!assetFiles.has(name))throw Error('missing');return assetFiles.get(name);},createFile:async name=>{let bytes;const f={write:async b=>{bytes=b;},read:async()=>bytes};assetFiles.set(name,f);return f;}};
   const uxp={shell:{openExternal:async url=>{window.openedProjectUrl=url;return '';}},entrypoints:{setup:definition=>{if(typeof definition.plugin.create!=='function')throw Error('Missing plugin create lifecycle');setTimeout(()=>{definition.plugin.create();const c=document.createElement('canvas');c.width=largeFrame?960:8;c.height=largeFrame?540:4;const context=c.getContext('2d');context.fillStyle='red';context.fillRect(0,0,c.width,c.height);png=Uint8Array.from(atob(c.toDataURL().split(',')[1]),x=>x.charCodeAt(0));definition.panels.navigator.show();},0);}},storage:{formats:{binary:'binary'},localFileSystem:{getEntryWithUrl:async()=>assetFolder,getTemporaryFolder:async()=>({nativePath:'/temp',getEntry:async()=>({read:async()=>png.buffer}),createFile:async()=>({nativePath:'/temp/frame.png',read:async()=>png.buffer,delete:async()=>{}})}),createPersistentToken:async entry=>entry.nativePath,getEntryForPersistentToken:async token=>token==='/test'?({name:'test',nativePath:'/test',isFolder:true,getEntries:async()=>files()}):files().find(file=>file.nativePath===token),getFolder:async()=>({name:'test',nativePath:'/test',isFolder:true,getEntries:async()=>files()}),getFileForOpening:async()=>files()}}};
@@ -155,4 +156,16 @@ test('native intensity reaches Premiere after a 500ms drag pause without waiting
  await slider.evaluate(el=>el.dispatchEvent(new Event('change')));expect(await page.evaluate(()=>window.intensityWrites)).toEqual([45]);
  expect(await page.evaluate(()=>document.querySelector('.choose img').src===window.unchangedOriginal)).toBe(true);
  await move(10);await page.locator('[data-lut-role=technical]').click();await page.clock.runFor(600);expect(await page.evaluate(()=>window.intensityWrites)).toEqual([45]);
+});
+
+test('linked audio applies successfully; failed video selections never become selected LUTs',async({page})=>{
+ await openNative(page,2);await page.locator('#import').click();
+ await page.evaluate(()=>window.videoSelectionCount=0);await page.locator('.choose').nth(1).click();
+ await expect(page.locator('#status')).toContainText('Select a video clip');await expect(page.locator('#creative-selection')).toHaveText('None');
+ expect(await page.evaluate(()=>window.appendedEffects)).toBe(0);
+ await page.evaluate(()=>window.videoSelectionCount=1);await page.locator('.choose').nth(1).click();
+ await expect(page.locator('#status')).toContainText('Creative: Look 0');
+ await page.evaluate(()=>window.videoSelectionCount=2);await page.locator('.choose').nth(2).click();
+ await expect(page.locator('#status')).toContainText('only one video');await expect(page.locator('#creative-selection')).toHaveText('Look 0');
+ await expect(page.locator('.card.selected')).toHaveAttribute('data-lut-id','/test/Look 0.cube');
 });

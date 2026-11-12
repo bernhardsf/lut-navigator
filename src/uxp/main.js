@@ -40,9 +40,8 @@ async function selectItem(item){
  if(selectionBusy||comparison?.busy||nativeColor?.busy||intensityBusy){status('Wait for the current LUT change.');return;}
  if(item){try{await lutStore.load(item);}catch{status('This LUT cannot be previewed or applied. Check the file format.');return;}}
  if(request!==selectionRequest||requestedRole!==role)return;
- slots[role]=item;if(item){item.usedAt=Date.now();persist(item);}syncSelection();paintSelection();
  const applyingRole=role;selectionBusy=true;status('Applying LUT Navigator Color…');
- try{if(applyingRole==='creative')confirmedCreative=null;const result=await nativeColor.apply(item,applyingRole);if(applyingRole==='creative'&&item){confirmedCreative={path:item.path,fingerprint:result.fingerprint,percent:Math.round(item.strength*100)};}follow=false;setControl($('lock'),'LockClosed','Reference locked');$('lock').setAttribute('aria-pressed','true');status(applyingRole==='creative'?'LUT Navigator Color · Creative: {name}':'LUT Navigator Color · Technical: {name}',{name:result.look});}
+ try{if(applyingRole==='creative')confirmedCreative=null;const result=await nativeColor.apply(item,applyingRole);slots[applyingRole]=item;if(item){item.usedAt=Date.now();persist(item);}syncSelection();paintSelection();if(applyingRole==='creative'&&item){confirmedCreative={path:item.path,fingerprint:result.fingerprint,percent:Math.round(item.strength*100)};}follow=false;setControl($('lock'),'LockClosed','Reference locked');$('lock').setAttribute('aria-pressed','true');status(applyingRole==='creative'?'LUT Navigator Color · Creative: {name}':'LUT Navigator Color · Technical: {name}',{name:result.look});}
  catch(error){failures++;status('LUT application stopped: {reason}',{reason:error.message});}finally{selectionBusy=false;syncIntensity();}
 }
 function setupNativeColor(){
