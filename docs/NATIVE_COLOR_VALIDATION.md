@@ -57,3 +57,12 @@ Creative slider input schedules a host write after 500 ms without further moveme
 53 core/adapter and 24 browser/simulated-host tests pass. The new clock-controlled browser test verifies no early write, latest-value debounce, input-only application without release, duplicate-release suppression, unchanged original thumbnail, and cancellation on stage switch.
 
 Actual installed v0.5.1, regular Premiere 26.5.2, disposable fixture: a five-second mouse hold at the Creative slider changed native intensity from 100% to 38% before mouse release. A host export taken during that hold differs from the 100% output. The after-release and save/reopen outputs match the during-hold output exactly. Native effect v0.2.0 is unchanged; no host restart was needed. Evidence: ignored `v051-*.png` and `v051-during-slider.json`.
+
+
+## v0.5.2 release follow-up — 2026-11-12
+
+The owner reports the updated app is working in their current testing and requested an official GitHub release. The earlier failure with linked audio was traced to counting audio items as additional video clips; the adapter now accepts exactly one video chain alongside audio. Failed application no longer changes the selected LUT indicator. This user report is distinct from the earlier controlled rendered-frame/save-reopen tests; it does not add new pixel comparisons or establish broad production coverage.
+
+The installed v0.5.2 panel was visibly verified with 292 restored library entries. Its new binary preview cache wrote 48 files that decoded and passed their checksums. Node-only cache timings and automatic test coverage are recorded in PLAN.md; live-host latency remains unmeasured. Native effect v0.2.0 is unchanged.
+
+GitHub v0.5.2 is a regular release, while the repository stays private. The Apple silicon bundle remains ad-hoc signed and unnotarized and retains its existing development plug-in identity to avoid breaking installations. Existing platform, color-management and portability limits still apply.

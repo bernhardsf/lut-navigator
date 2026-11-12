@@ -1,4 +1,4 @@
-// Private test distribution: compiled panel/effect only, never LUTs or user projects.
+// Private distribution: compiled panel/effect only, never LUTs or user projects.
 import {readFile,mkdir,mkdtemp,rm,cp,writeFile,access} from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
 import {resolve,join} from 'node:path';
@@ -9,7 +9,8 @@ const plugin=resolve('.local/native-color/LUTNavigatorColor.plugin');
 const panel=resolve(`builds/LUT-Navigator-${version}-dev.ccx`);
 await access(panel);
 execFileSync('codesign',['--verify','--deep','--strict',plugin]);
-const name=`LUT-Navigator-${version}-macOS-arm64-test`,staging=await mkdtemp(join(tmpdir(),'lut-navigator-package-')),directory=join(staging,name);
+const suffix=process.argv.includes('--release')?'':'-test';
+const name=`LUT-Navigator-${version}-macOS-arm64${suffix}`,staging=await mkdtemp(join(tmpdir(),'lut-navigator-package-')),directory=join(staging,name);
 await mkdir(directory,{recursive:true});
 await cp(plugin,join(directory,'LUTNavigatorColor.plugin'),{recursive:true});
 await cp(panel,join(directory,`LUT-Navigator-${version}-dev.ccx`));

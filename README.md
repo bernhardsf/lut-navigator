@@ -10,13 +10,13 @@ An Adobe Premiere Pro UXP extension for comparing `.cube` LUTs on the current se
 - Hold for original bypasses both Navigator LUT stages on the selected clip in Premiere; thumbnails stay unchanged.
 - Compact panel with English, Japanese, Spanish and German interfaces.
 
-**Experimental v0.5.2:** select one timeline video clip (linked audio may stay selected) and click a LUT. Our independent **LUT Navigator Color** native effect is added if needed, then updated directly through the API—no dropdown clicks or Accessibility helper. Technical and Creative stages are supported. Creative intensity updates Premiere after a 0.5-second pause while dragging, or immediately on release.
+**Release v0.5.2:** select one timeline video clip (linked audio may stay selected) and click a LUT. Our independent **LUT Navigator Color** native effect is added if needed, then updated directly through the API—no dropdown clicks or Accessibility helper. Technical and Creative stages are supported. Creative intensity updates Premiere after a 0.5-second pause while dragging, or immediately on release.
 
 Parsed LUTs are cached locally (up to 256 MiB) to reduce repeat loading; changed files are detected on rescan. The first pass still parses each LUT. This disposable preview cache is separate from the LUT assets required by saved projects.
 
 Tested in regular Premiere 26.5.2 on Apple silicon: actual thumbnail application, rendered frames, stage replacement/reset, intensity, save/reopen and a ProRes export. This is a CPU development build; HDR, wider host support and production performance remain unverified. [Validation and limits](docs/NATIVE_COLOR_VALIDATION.md).
 
-The v0.5.2 linked-audio fix and cache/preloading pass automated tests; live linked-audio output and host performance verification are pending.
+The v0.5.2 linked-audio fix and cache/preloading pass automated tests. The owner reports the updated app is working in their current testing. Broader host validation and measured Premiere performance remain open.
 
 The v0.5.0 comparison and Effect Controls name fields require native effect v0.2.0 and a Premiere restart. Verified in the disposable Premiere 26.5.2 project: both stage names, physical hold/release, exact original/restored frames, and save/reopen persistence.
 
@@ -24,7 +24,7 @@ Install the [native effect](native/color/README.md) as well as the panel. Projec
 
 ## Install on another Mac
 
-Use the private [v0.5.1 Apple silicon test download](https://github.com/bernhardsf/lut-navigator/releases/tag/v0.5.1), which includes the panel and native effect. [Installation, project transfer, and clone/pull instructions](docs/SECOND_MAC.md). No Adobe SDKs are needed for the prebuilt download.
+Use the private [v0.5.2 Apple silicon release](https://github.com/bernhardsf/lut-navigator/releases/tag/v0.5.2), which includes the panel and native effect. [Installation, project transfer, and clone/pull instructions](docs/SECOND_MAC.md). No Adobe SDKs are needed for the prebuilt download.
 
 ## Build and test
 
