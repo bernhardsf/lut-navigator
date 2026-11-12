@@ -10,9 +10,9 @@ Run `npm test`, `npm run test:browser` and `npm run check`. Browser tests use in
 
 ## Native extension
 
-`npm run package` builds `dist/` and creates a development CCX in `builds/`. Python 3 is required for packaging. On macOS with Creative Cloud installed, `npm run install:local` invokes Adobe’s installer. `npm run reload:local` removes and reinstalls only this development extension while Premiere remains open. Other plugin registrations are preserved, with backups in `.local/`.
+`npm run package` builds `dist/` and creates a development CCX in `builds/`. Python 3 is required for packaging. On macOS with Creative Cloud installed, `npm run install:local` invokes Adobe’s installer. `npm run reload:local` removes and reinstalls only this development extension while Premiere remains open. Other plugin registrations are preserved. Reload now backs up and restores this panel’s preferences and persistent folder tokens in `.local/`; Adobe’s uninstall otherwise clears them. A normal install may leave the old runtime loaded until a forced reload or Premiere restart.
 
-For UXP Developer Tool, load `dist/manifest.json` and run `npm run dev:uxp` to rebuild on source changes. Use a disposable project for host validation. Re-import LUT folders after reloading; favorites, tags, language and render preference are remembered.
+For UXP Developer Tool, load `dist/manifest.json` and run `npm run dev:uxp` to rebuild on source changes. Use a disposable project for host validation. Confirm the visible version after reloading. Saved folders and preferences are restored; inaccessible locations can be re-added if Adobe invalidates their access tokens.
 
 ## Preview behavior
 
@@ -24,7 +24,7 @@ The first **No LUT / Original** tile bypasses the active stage. The other stage 
 
 ## Current limits
 
-3D `.cube` sizes 2–65 only; no 1D/shaper LUTs. Native previews are not yet validated as a color-accurate match to Lumetri. Library file access must be restored after reload. Large-library caching and virtualization, project-used LUT export, and a broader host/platform test matrix remain planned.
+3D `.cube` sizes 2–65 only; no 1D/shaper LUTs. Native previews are not yet validated as a color-accurate match to Lumetri. Rescan folders after editing LUT files. Parsed-LUT disk caching and nearby-row preloading are implemented; grid virtualization, project-used LUT export, and a broader host/platform test matrix remain planned.
 
 ## Prototype Creative intensity
 
