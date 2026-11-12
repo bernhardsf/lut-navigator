@@ -18,3 +18,10 @@ test('stopping a native queue cancels stale frames and filters',async()=>{
  let count=0;const queue=createPreviewQueue({jobs:[{render(){count++;}}],isVisible:()=>true,renderAll:()=>true,onError:()=>{}});
  queue.stop();await delay(20);assert.equal(count,0);
 });
+
+test('nearby rows warm after visible cards, but a new viewport takes priority',async()=>{
+ const order=[];let visible='first';
+ const jobs=['far','near','new','first'].map(name=>({name,render(){order.push(name);if(name==='first')visible='new';}}));
+ const queue=createPreviewQueue({jobs,isVisible:j=>j.name===visible,isNearby:j=>j.name==='near',renderAll:()=>false,onError:e=>{throw e;}});
+ try{await delay(60);assert.deepEqual(order,['first','new','near']);}finally{queue.stop();}
+});

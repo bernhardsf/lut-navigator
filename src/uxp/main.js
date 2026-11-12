@@ -2,6 +2,7 @@ import {createMomentaryBypass} from '../core/momentary-bypass.js';
 import {thumbnailDimensions,resizeFrame} from '../core/thumbnail.js';
 import {createNativeColor} from '../adapters/native-color.js';
 import {createColorAssetStore} from '../core/color-asset.js';
+import {createParsedLutCache} from '../adapters/parsed-lut-cache.js';
 import {createLutStore} from '../adapters/lut-store.js';
 import {createCache} from '../core/cache.js';
 import {createLibraryStorage} from '../adapters/library-storage.js';
@@ -19,7 +20,7 @@ import {setupPanelLayout} from '../panel-layout.js';
 import {bindPanelControls} from '../panel-controls.js';
 const uxp=require('uxp'),ppro=require('premierepro');
 const host=createPremiereHost(ppro,uxp);
-const lutStore=createLutStore(),previewCache=createCache(24*1024*1024);
+const lutStore=createLutStore(32*1024*1024,{disk:createParsedLutCache(uxp)}),previewCache=createCache(24*1024*1024);
 let comparison,comparisonRevision=0,cancelIntensity=()=>{};
 let sourceRevision=0,renderSelected=()=>{},resizeThumbnails=()=>{},resizeTimer;
 const libraryStorage=createLibraryStorage(uxp.storage.localFileSystem,localStorage);
@@ -149,6 +150,9 @@ function draw(){
   renderQueue=createPreviewQueue({jobs:pending,renderAll:()=>renderAll,isVisible:job=>{
   const bounds=root.getBoundingClientRect(),rect=job.card.getBoundingClientRect();
   return rect.bottom>bounds.top&&rect.top<bounds.bottom&&rect.right>bounds.left&&rect.left<bounds.right;
+ },isNearby:job=>{
+  const bounds=root.getBoundingClientRect(),rect=job.card.getBoundingClientRect(),margin=2*(rect.height+12);
+  return rect.bottom>bounds.top-margin&&rect.top<bounds.bottom+margin&&rect.right>bounds.left&&rect.left<bounds.right;
  },onError:()=>{failures++;status('Could not render a LUT preview.');}});
  };resizeThumbnails();
 }
@@ -203,7 +207,7 @@ function start(){
  $('original').addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();hold(true);}});document.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter')hold(false);});
  $('original').addEventListener('lostpointercapture',()=>hold(false));
  document.addEventListener('visibilitychange',()=>{if(document.hidden)hold(false);});
- bind('diagnostics',async()=>{await navigator.clipboard.setContent({'text/plain':JSON.stringify({app:'LUT Navigator',version:APP_VERSION,host:'Premiere Pro',lutCount:items.length,captureAvailable:!!frame,applicationEngine:'native-color',parsedLutCacheBytes:lutStore.bytes,previewCacheBytes:previewCache.bytes,failures},null,2)});status('Diagnostics copied without project names or file paths.');});
+ bind('diagnostics',async()=>{await navigator.clipboard.setContent({'text/plain':JSON.stringify({app:'LUT Navigator',version:APP_VERSION,host:'Premiere Pro',lutCount:items.length,captureAvailable:!!frame,applicationEngine:'native-color',parsedLutCacheBytes:lutStore.bytes,lutCache:lutStore.stats,previewCacheBytes:previewCache.bytes,failures},null,2)});status('Diagnostics copied without project names or file paths.');});
  // Native UXP capture uses PNG buffers, not browser Canvas/Worker APIs.
  draw();void refresh();timer=setInterval(()=>void refresh(),1200);
 }
