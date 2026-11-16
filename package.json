@@ -24,7 +24,8 @@
     "package:helper": "node scripts/package-helper.mjs",
     "build:color": "node native/color/build.mjs",
     "test:color": "node scripts/native-color-test.mjs",
-    "install:color": "node scripts/install-color.mjs"
+    "install:color": "node scripts/install-color.mjs",
+    "release:mac": "node scripts/release-mac.mjs"
   },
   "devDependencies": {
     "@adobe/spectrum-css-workflow-icons": "1.7.0",

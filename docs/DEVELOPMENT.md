@@ -37,3 +37,7 @@ This is a preview design experiment, not a validated match to Lumetri's intensit
 `npm run package` builds the CCX. With the native binary already built, run `node scripts/package-installer-mac.mjs` to build an AppKit installer in an Apple silicon DMG, then `node scripts/test-installer-mac.mjs`. The shell flow uses Adobe UPIA as the current user, stages the native effect, verifies registration, retains unrelated registrations and backs up the previous effect. It never uninstalls the panel or deletes the project asset library.
 
 The installer tests use disposable homes and a simulated Adobe executable for fresh/repeat install, failure, missing-registration, running-host and corrupted-payload cases. On November 16, 2026 the real AppKit Install button completed a same-version installation on the build Mac with Premiere closed. The installed v0.5.2 panel was retained and the native effect replaced/backed up successfully. A genuinely fresh second-Mac install and downloaded-file Gatekeeper behavior remain unverified. No Developer ID identity is configured; the build is ad-hoc signed and unnotarized.
+
+## Release automation
+
+Run `npm run release:mac -- --dry-run` to rebuild and validate all macOS artifacts without publishing. Use `--publish` for a new version after reviewing the results. See [RELEASING.md](RELEASING.md) for SDK setup, release notes, account checks and publication behavior.
