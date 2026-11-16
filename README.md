@@ -24,7 +24,7 @@ Install the [native effect](native/color/README.md) as well as the panel. Projec
 
 ## Install on another Mac
 
-Use the private [v0.5.2 Apple silicon release](https://github.com/bernhardsf/lut-navigator/releases/tag/v0.5.2), which includes the panel and native effect. [Installation, project transfer, and clone/pull instructions](docs/SECOND_MAC.md). No Adobe SDKs are needed for the prebuilt download.
+Use the private [v0.5.2 Apple silicon release](https://github.com/bernhardsf/lut-navigator/releases/tag/v0.5.2), which includes the panel and native effect. Choose the guided installer DMG or the manual ZIP; the installer is currently unnotarized. [Installation, project transfer, and clone/pull instructions](docs/SECOND_MAC.md). No Adobe SDKs are needed for the prebuilt download.
 
 ## Build and test
 

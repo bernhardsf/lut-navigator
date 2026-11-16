@@ -4,6 +4,12 @@ The repository and release downloads are private. Sign in with a GitHub account 
 
 Requires an **Apple silicon Mac** (M1 or newer), Adobe Creative Cloud, and regular Premiere Pro 26+. Actual host verification used Premiere 26.5.2. This binary does not support Intel Macs. It is an ad-hoc signed, unnotarized development build.
 
+## Guided macOS installer
+
+The v0.5.2 release also has `LUT-Navigator-0.5.2-macOS-arm64-installer.dmg` (added November 16, 2026). Mount the DMG, open **Install LUT Navigator.app**, and click **Install** after saving your work and quitting Premiere. It installs both components for your current Mac account without an administrator password. Creative Cloud must already be installed. If the same panel version is already registered and present, it keeps that installation. The previous native effect is backed up under `~/Library/Application Support/LUT Navigator/Installer Backups/`.
+
+The installer is ad-hoc signed and **not notarized**. Its normal local install flow is tested; first-download Gatekeeper behavior on another Mac is not verified. If macOS blocks it, report the exact message instead of disabling system security. The manual ZIP below remains available. Signing and notarization require a Developer ID certificate, which is not configured on the build Mac.
+
 ## Install the release download
 
 No Node.js or Adobe SDK installation is needed for this route.
