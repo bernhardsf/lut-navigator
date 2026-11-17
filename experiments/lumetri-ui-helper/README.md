@@ -1,10 +1,12 @@
-# Experimental Lumetri UI helper
+# 🔬 Experimental Lumetri UI helper
+
+> Historical experiment, superseded by [LUT Navigator Color](../../native/color/README.md). These instructions describe the old experimental workflow, not the current release.
 
 Independent macOS helper that selects an **installed Technical or Creative LUT** through Premiere's actual Lumetri dropdown. Premiere renders the effect; this does not add a custom color effect or use the failed SDK menu setter.
 
 ## 0.3.2 validation boundary
 
-Protocol 2 recognizes regular Premiere 26 (`com.adobe.PremierePro.26`) and Beta 27 and binds each command to its advertised process. Regular Premiere 26.5.2 passed installed-panel Creative application, Technical routing, None reset, intensity adapter transactions, save/reopen, restart, undo/redo and short export checks. See [measured results and remaining failures](../../docs/REGULAR_PREMIERE_VALIDATION.md).
+Protocol 2 recognizes regular Premiere 26 (`com.adobe.PremierePro.26`) and Beta 27 and binds each command to its advertised process. Regular Premiere 26.5.2 passed installed-panel Creative application, Technical routing, None reset, intensity adapter transactions, save/reopen, restart, undo/redo and short export checks. See [measured results and remaining failures](https://github.com/bernhardsf/lut-navigator/blob/0c685db187c5921258556cfe73c301c882dd94d9/docs/REGULAR_PREMIERE_VALIDATION.md).
 
 **Experimental:** Premiere can report stale accessibility positions after layout/section changes. The helper opens the requested Basic Correction or Creative section and verifies the resulting state. Keep Effect Controls visible and inspect the effect after errors. Both sections may remain open. Reopening the disposable project restored correct positions in testing; this does not make arbitrary layouts reliable. A transient protocol failure and physical slider interaction remain unresolved validation items.
 
@@ -53,4 +55,4 @@ The local bridge contains project/media paths for identity checks. It is ignored
 
 ## Validation
 
-See the [regular-Premiere report](../../docs/REGULAR_PREMIERE_VALIDATION.md) for current evidence, observed failures and remaining checks. Earlier Beta results are historical evidence only. Successful dropdown readback is not a per-click pixel validation; the test suite separately compared rendered frames and saved projects.
+See the [regular-Premiere report](https://github.com/bernhardsf/lut-navigator/blob/0c685db187c5921258556cfe73c301c882dd94d9/docs/REGULAR_PREMIERE_VALIDATION.md) for historical evidence and failures in the 0.3.x workflow. Earlier Beta results are historical evidence only. Successful dropdown readback is not a per-click pixel validation; the test suite separately compared rendered frames and saved projects.

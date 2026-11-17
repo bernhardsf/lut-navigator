@@ -1,9 +1,11 @@
-# Contributing
+# 🤝 Contributing
 
-The deliverable is a Premiere UXP panel, following docs/DESIGN_REFERENCE.md. Use `npm run build` and load dist/manifest.json in UDT; `npm run dev:uxp` watches native builds. Start routine UI/core work with the browser harness; Premiere is not required for core and interface work. Use Node 22+, `npm install`, `npm run dev`. Before a change is ready, run `npm test`, `npm run test:browser` (Google Chrome installed), and `npm run check`.
+Start with the [development guide](docs/DEVELOPMENT.md). Use Node 22+, `npm ci` and the browser prototype for routine UI/core work. Before submitting behavioral changes, run `npm test`, `npm run test:browser` and `npm run check`.
 
-Keep LUT/color logic in `src/core`, host calls behind `src/adapters`, and browser orchestration in `src/app.js`. New source/assets must have clear authorship or compatible licenses. Do not submit personal projects or third-party LUT packs. Synthetic fixtures are preferred.
+- Keep LUT math in `src/core`, host APIs in `src/adapters`, and shared layout in `src/panel-layout.js`.
+- Keep browser and Premiere controls aligned. Validate host changes in disposable projects with rendered output and save/reopen checks.
+- Use focused Conventional Commits: `feat`, `fix`, `test`, `docs`, `build` or `chore`, optionally scoped.
+- Include reproduction steps, browser/Premiere version and sanitized diagnostics in bug reports.
+- Use generated fixtures; never commit private projects, LUT packs or Adobe SDKs. Preserve authorship and compatible license notices.
 
-Report whether a bug occurs in the browser harness or Premiere, plus minimal reproduction steps. Include the sanitized diagnostic report where helpful.
-
-Use Conventional Commits (`feat`, `fix`, `test`, `docs`, `chore`) with an optional scope, and keep each commit focused on one change. Shared layout belongs in `src/panel-layout.js`; keep browser and native controls aligned.
+Follow [AGENTS.md](AGENTS.md) for personal GitHub identity and publication rules.

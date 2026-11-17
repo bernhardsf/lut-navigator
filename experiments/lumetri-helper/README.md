@@ -1,12 +1,14 @@
-# Native Lumetri helper experiment
+# 🔬 Native Lumetri helper experiment
+
+> Historical experiment, superseded by [LUT Navigator Color](../../native/color/README.md). These instructions describe the old experimental workflow, not the current release.
 
 **SDK-helper result: Creative LUT application failed** on November 7, 2026, in Premiere Beta
 27.1.0 on macOS 15.7.5 / Apple Silicon. Native loading and menu access work, but
 changing the LUT menu through the SDK does not load the corresponding grade in this tested workflow.
 This is not part of the shipped extension. The installed probe was restored to
-read-only after testing. See [research](../../docs/LUMETRI_RESEARCH.md).
+read-only after testing. See [research](https://github.com/bernhardsf/lut-navigator/blob/0c685db187c5921258556cfe73c301c882dd94d9/docs/LUMETRI_RESEARCH.md).
 
-A separate [actual UI-dropdown test on November 8](../../docs/LUMETRI_RESEARCH.md#installed-lut-ui-test--2026-11-08) passed Creative LUT rendering, replacement/reset, project reopen and full restart. It used mouse/keyboard automation, not this SDK mutation harness. The result below remains a failure of the SDK route.
+A separate [actual UI-dropdown test on November 8](https://github.com/bernhardsf/lut-navigator/blob/0c685db187c5921258556cfe73c301c882dd94d9/docs/LUMETRI_RESEARCH.md#installed-lut-ui-test--2026-11-08) passed Creative LUT rendering, replacement/reset, project reopen and full restart. It used mouse/keyboard automation, not this SDK mutation harness. The result below remains a failure of the SDK route.
 
 ## Observed SDK results
 

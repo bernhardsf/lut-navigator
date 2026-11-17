@@ -1,43 +1,62 @@
-# Development workflow
+# 🛠 Development
 
-The deliverable is a Premiere Pro UXP panel. The browser prototype uses the same layout, styles, translations and core LUT logic, with synthetic demo images and LUTs for fast testing.
+The product is a Premiere Pro UXP extension. The browser prototype shares its layout, styles, translations and LUT core, using generated demo content.
 
-## Local setup
+## ⚡ Local loop
 
-Use Node 22 (`nvm use`) and run `npm ci`. `npm run dev` serves the prototype at http://127.0.0.1:4173 and reloads when source or asset files change. Routine UI and color-core work does not require Premiere.
+Requires Node 22+, Python 3 and Google Chrome for browser tests.
 
-Run `npm test`, `npm run test:browser` and `npm run check`. Browser tests use installed Google Chrome. The simulated-host tests execute the bundled native entrypoint against Adobe API mocks; they do not establish UXP compatibility or color accuracy.
+```sh
+npm ci
+npm run dev           # http://127.0.0.1:4173
+npm test
+npm run test:browser
+npm run check
+```
 
-## Native extension
+Keep color logic in `src/core`, host APIs in `src/adapters`, and shared UI in `src/panel-layout.js`. Browser success does not establish UXP compatibility.
 
-`npm run package` builds `dist/` and creates a development CCX in `builds/`. Python 3 is required for packaging. On macOS with Creative Cloud installed, `npm run install:local` invokes Adobe’s installer. `npm run reload:local` removes and reinstalls only this development extension while Premiere remains open. Other plugin registrations are preserved. Reload now backs up and restores this panel’s preferences and persistent folder tokens in `.local/`; Adobe’s uninstall otherwise clears them. A normal install may leave the old runtime loaded until a forced reload or Premiere restart.
+## 🔄 Get or update the source
 
-For UXP Developer Tool, load `dist/manifest.json` and run `npm run dev:uxp` to rebuild on source changes. Use a disposable project for host validation. Confirm the visible version after reloading. Saved folders and preferences are restored; inaccessible locations can be re-added if Adobe invalidates their access tokens.
+Use a personal checkout outside the work directory and follow [AGENTS.md](../AGENTS.md). With `bernhardsf` authenticated in GitHub CLI:
 
-## Preview behavior
+```sh
+# First checkout, from ~/code:
+GH_TOKEN="$(gh auth token --hostname github.com --user bernhardsf)" gh repo clone bernhardsf/lut-navigator
+# Later, from the repository:
+GH_TOKEN="$(gh auth token --hostname github.com --user bernhardsf)" git -c credential.helper= -c 'credential.helper=!gh auth git-credential' pull --ff-only
+```
 
-Each stage has one selected LUT. Technical conversion precedes the Creative look. Each grid card substitutes its LUT into the active stage, keeping the other stage fixed. Clicking a card or clearing that stage changes its highlight and details without replacing thumbnails or restarting their queue. Switching stages can change the preview pipeline and legitimately redraw the grid.
+Pulling source does not install either plug-in. Keep local changes when resolving update conflicts.
 
-The first **No LUT / Original** tile bypasses the active stage. The other stage stays selected; with neither selected, it shows the captured reference. The tile stays first through search and filters and is excluded from LUT counts and favorites.
+## 🎬 Premiere testing
 
-**Render all previews** is off by default and remembered. Visible cards always take priority. The browser uses a worker; native rendering yields between cards. Offscreen rendering trades CPU work for less waiting when scrolling. Lock the reference frame for stable comparisons. Captured frames include existing sequence effects, which can cause a transform to appear twice if it is also previewed here.
+- `npm run install:local`: package and install the panel through Creative Cloud.
+- `npm run reload:local`: force panel reload without restarting Premiere; backs up/restores preferences and folder tokens under `.local/`.
+- UXP Developer Tool: load `dist/manifest.json`; run `npm run dev:uxp` to watch builds.
+- Build/install the [native effect](../native/color/README.md) separately. Replacing it requires a Premiere restart.
 
-## Current limits
+Use disposable projects. Confirm the displayed version, actual rendered output and save/reopen persistence. A normal panel install can leave the previous runtime loaded until reload/restart.
 
-3D `.cube` sizes 2–65 only; no 1D/shaper LUTs. Native previews are not yet validated as a color-accurate match to Lumetri. Rescan folders after editing LUT files. Parsed-LUT disk caching and nearby-row preloading are implemented; grid virtualization, project-used LUT export, and a broader host/platform test matrix remain planned.
+## 🎨 UI and preview rules
 
-## Prototype Creative intensity
+- Keep the compact Spectrum V1 layout: search and filters above the grid, Technical/Creative toggle, translucent card labels, size/render controls below. No hero preview or split view.
+- Keep English, Japanese, Spanish and German aligned. Package icons locally; icon-only controls need accessible labels and tooltips.
+- Technical precedes Creative. Each card replaces the active stage while retaining the other. Selection changes must not rebuild thumbnails; switching stages may redraw them.
+- The first **No LUT / Original** tile clears only the active stage. **Hold for original** bypasses both Navigator stages in Premiere, leaving thumbnails unchanged.
+- Creative intensity updates the timeline after a 500 ms pause or immediately on release.
+- Previews follow tile size, capped at the reference resolution/960-pixel long edge. Visible cards render first, then nearby rows; render-all is optional. Parsed LUT cache: 32 MiB memory/256 MiB disk; PNG cache: 24 MiB. These are not total process-memory limits.
 
-The browser prototype adds a 0–100% slider over the selected Creative card. It blends that LUT's output with the image entering the Creative stage, after any Technical conversion. Each LUT remembers its prototype strength with its local metadata. Adjusting it updates only the chosen thumbnail and the reference preview, keeping the rest of the grid and queue intact. Technical cards and the No LUT tile have no intensity slider.
+Captured frames include existing effects. Use an ungraded or imported clean reference to avoid previewing a grade twice. Rescan after editing LUT files.
 
-This is a preview design experiment, not a validated match to Lumetri's intensity calculation. It is not yet exposed in the native extension and never changes timeline effects. The hold-original control uses the same Spectrum V1 Switch icon in both hosts.
+## 📦 Packaging
 
-## Guided macOS installer
+`npm run package` creates the panel CCX. With the native binary built, `node scripts/package-installer-mac.mjs` creates the installer DMG; `node scripts/test-installer-mac.mjs` checks its install flow with fixtures.
 
-`npm run package` builds the CCX. With the native binary already built, run `node scripts/package-installer-mac.mjs` to build an AppKit installer in an Apple silicon DMG, then `node scripts/test-installer-mac.mjs`. The shell flow uses Adobe UPIA as the current user, stages the native effect, verifies registration, retains unrelated registrations and backs up the previous effect. It never uninstalls the panel or deletes the project asset library.
+For the complete build/publish script, see [releasing](RELEASING.md). See [validation](NATIVE_COLOR_VALIDATION.md) and [roadmap](PLAN.md) for remaining work.
 
-The installer tests use disposable homes and a simulated Adobe executable for fresh/repeat install, failure, missing-registration, running-host and corrupted-payload cases. On November 16, 2026 the real AppKit Install button completed a same-version installation on the build Mac with Premiere closed. The installed v0.5.2 panel was retained and the native effect replaced/backed up successfully. A genuinely fresh second-Mac install and downloaded-file Gatekeeper behavior remain unverified. No Developer ID identity is configured; the build is ad-hoc signed and unnotarized.
+## 🔬 Why a custom effect?
 
-## Release automation
+Tested Lumetri setters changed labels without loading the grade. UI automation applied LUTs but was disruptive and failed with stale accessibility positions. Copying a configured Lumetri component preserved its grade through save/reopen, but required a prepared donor per LUT.
 
-Run `npm run release:mac -- --dry-run` to rebuild and validate all macOS artifacts without publishing. Use `--publish` for a new version after reviewing the results. See [RELEASING.md](RELEASING.md) for SDK setup, release notes, account checks and publication behavior.
+The shipped path therefore uses our own **LUT Navigator Color** effect and direct parameter writes. The old helpers under `experiments/` are historical tools, not required installation components. These findings do not prove every possible Lumetri API route is impossible.
