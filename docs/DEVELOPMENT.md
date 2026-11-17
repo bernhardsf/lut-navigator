@@ -62,3 +62,5 @@ Windows x64 native builds use MSVC and Adobe's PiPL tool; see [Windows setup and
 Tested Lumetri setters changed labels without loading the grade. UI automation applied LUTs but was disruptive and failed with stale accessibility positions. Copying a configured Lumetri component preserved its grade through save/reopen, but required a prepared donor per LUT.
 
 The shipped path therefore uses our own **LUT Navigator Color** effect and direct parameter writes. The old helpers under `experiments/` are historical tools, not required installation components. These findings do not prove every possible Lumetri API route is impossible.
+
+Panel selection readback is independent of reference-follow mode. It polls the selected clip every 1.2 seconds, verifies stable native IDs/intensity and checksum-verified assets, and restores labels/slider without writing host parameters. Imported filenames alone are not proof of a saved LUT. When the original cube is unavailable, the native asset supports previews and intensity; the optional manual Lumetri path is disabled.

@@ -1,3 +1,4 @@
+import {colorAssetId} from '../core/color-asset.js';
 export const COLOR_MATCH='AE.org.bernhardsf.LUTNavigatorColor';
 export async function colorTarget(pp){
  const project=await pp.Project.getActiveProject(),sequence=project&&await project.getActiveSequence();
@@ -46,7 +47,7 @@ export function createNativeColor({ppro:pp,assets,loadLut}){
    const after=await colorTarget(pp),expected=JSON.parse(before.fingerprint);if(!before.effect)expected.matches.push(COLOR_MATCH);if(after.fingerprint!==JSON.stringify(expected))throw Error('Selection changed after applying. Inspect the original clip.');
    const readback=await parameters(after.effect);for(const [p,v]of writes)if(Math.abs(await value(readback.get(p.displayName))-v)>0.01)throw Error('Native effect readback differs. Inspect the selected clip.');
    if(stage==='creative')creativeSelection=item?{fingerprint:after.fingerprint,words}:null;
-   return {look:item?.name??'None',fingerprint:after.fingerprint};
+   return {look:item?.name??'None',fingerprint:after.fingerprint,assetId:item?colorAssetId(words):null};
   }catch(error){if(addedEffect)throw Error(`LUT Navigator Color was added, but the LUT change was not confirmed: ${error.message}`);throw error;}finally{busy=false;}
  }
  async function setBypass(target,enabled){
@@ -75,7 +76,26 @@ export function createNativeColor({ppro:pp,assets,loadLut}){
   if(!comparison)return;
   await setBypass(comparison,comparison.previous);comparison=null;
  }
- return {get busy(){return busy||!!comparison;},beginOriginal,endOriginal,apply,async setIntensity(percent,fingerprint){
+ async function inspect(){
+  if(busy||comparison)throw Error('Wait for the current LUT change.');
+  const target=await colorTarget(pp);
+  if(!target.effect){creativeSelection=null;return {fingerprint:target.fingerprint,technical:null,creative:null,intensity:100,signature:target.fingerprint};}
+  async function read(){
+   const params=await parameters(target.effect),stages={};
+   for(const [stage,title]of [['technical','Technical'],['creative','Creative']]){
+    const words=[];for(let i=1;i<=8;i++){const param=params.get(title+' asset '+i);if(!param||await param.isTimeVarying())throw Error('Native effect parameters are missing or animated.');words.push(await value(param));}
+    const id=colorAssetId(words);stages[stage]=id?{id,words}:null;
+   }
+   const intensity=params.get('Creative intensity');if(!intensity||await intensity.isTimeVarying())throw Error('Animated intensity is not changed.');
+   const percent=await value(intensity);if(percent<0||percent>100)throw Error('Invalid native Creative intensity.');
+   return {...stages,intensity:percent};
+  }
+  const state=await read(),after=await colorTarget(pp);
+  if(after.fingerprint!==target.fingerprint||JSON.stringify(await read())!==JSON.stringify(state))throw Error('Clip selection or native LUTs changed during readback.');
+  creativeSelection=state.creative?{fingerprint:target.fingerprint,words:state.creative.words}:null;
+  return {...state,fingerprint:target.fingerprint,signature:JSON.stringify([target.fingerprint,state])};
+ }
+ return {get busy(){return busy||!!comparison;},beginOriginal,endOriginal,apply,inspect,async setIntensity(percent,fingerprint){
   if(busy||comparison)throw Error('Release Hold for original or wait for the current LUT change.');if(!Number.isFinite(percent)||percent<0||percent>100)throw Error('Intensity must be 0–100.');
   busy=true;try{const target=await colorTarget(pp);if(!target.effect||target.fingerprint!==fingerprint)throw Error('Reapply the Creative LUT on this clip before changing intensity.');
    const params=await parameters(target.effect);if(!creativeSelection||creativeSelection.fingerprint!==fingerprint)throw Error('Reapply the Creative LUT before changing intensity.');

@@ -39,9 +39,16 @@ Tested on this PC using generated PNG/LUT fixtures in `.local/windows-validation
 | H.264 video export | Five seconds at 384×256/29.97 fps exported successfully. Reimported Source Monitor frame differed from the lossless 49% reference by mean 0.4105/max 3 on an 8-bit RGB scale. |
 | Windows paths and references | Imported the folder `LUT fixtures 色`; access and both LUTs survived restart. Clean reference PNG import succeeded. |
 
-Panel stage selection indicators are session-local: after a full restart they showed None until a LUT was reapplied, although native names/parameters and the rendered grade persisted. Captured previews include timeline effects; a clean imported reference avoids grading the already-graded capture twice.
+Panel v0.5.4 fixes the session-local selection indicators: it reads actual saved asset IDs/intensity from the selected native effect, verifies the asset checksum and resolves a matching source LUT or the saved native asset. No host transaction is issued by readback. Full Premiere restart restored Technical identity, Creative invert and 75% automatically; lossless exported pixels matched the expected 75% transform exactly. Adjusting the restored slider to 47% without reapplying also matched exactly (294,912 RGB values per frame). The implementation is shared with macOS, but the new host check ran only on Windows. Captured previews include timeline effects; a clean imported reference avoids grading the already-graded capture twice.
 
-Still pending on Windows: linked-audio rendered round trip, Mac project/asset transfer, missing/corrupt asset host errors, sustained hold-original pixel capture, HDR/wide gamut/alpha and 4K performance. The final open disposable project shows Creative at 100%; the tested 49% persistence snapshot is retained separately under `.local/windows-validation/`.
+Additional v0.5.4 checks:
+
+- Linked H.264 video/AAC stereo selection: applying a 33-point inverse LUT succeeded with video and audio selected. Rendered output differed by at most 2/255 from inversion of the already quantized baseline (YUV input); save/reopen matched the graded frame exactly. This silent AAC fixture tests selection and video persistence, not non-silent audio fidelity.
+- 3840×2160 RGB PNG extended to 30 seconds at 29.97 fps, Creative inverse 33-point LUT: lossless BMP matched inversion exactly across 24,883,200 RGB values. Playback advanced without a crash at the monitor default 1/2 resolution; dropped frames and full-resolution playback were not measured.
+- Entire 30-second 4K sequence exported through H.264 Nvidia hardware encoding (75.90 Mbps target), completed within the 15.2-second observation interval, and reimported. File size 20,074,143 bytes. A decoded frame at 00:00:14:14 had mean RGB error 0.6633/max 62 versus lossless, including sharp chroma checker edges; this is lossy 4:2:0 output, not lossless parity or a moving-footage benchmark.
+- All 73 core and 27 browser/simulated-host tests passed. The browser reload test verifies zero parameter writes, restored intensity, external changes, deselection/reselection and unavailable original cube files. Decoder tests reject corrupt/mismatched assets.
+
+Still pending: Mac-created project/asset transfer (no fixture supplied), missing/corrupt asset host errors, sustained hold-original pixel capture, HDR/wide gamut/alpha, non-silent audio fidelity and moving-footage 4K performance. The open disposable project includes all three sequences; the original 49% persistence snapshot is retained separately. No existing user project was opened.
 
 ## 🔍 Reproduce and extend
 
@@ -51,4 +58,4 @@ Run `npm test`, `npm run test:browser`, `npm run test:color` and `node scripts/t
 
 Private captures/logs remain ignored under `.local/regular-validation/` and `.local/native-color/`; no user projects or LUT packs are committed. Browser mocks do not replace Premiere testing.
 
-Pending: HDR/wide gamut/alpha, 4K performance, host interaction stress, additional platforms and asset portability. See the [roadmap](PLAN.md).
+Pending: HDR/wide gamut/alpha, moving-footage 4K performance, host interaction stress, additional platforms and asset portability. See the [roadmap](PLAN.md).

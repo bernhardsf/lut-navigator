@@ -19,7 +19,7 @@ npm run test:color:plugin -- 'C:\SDKs\AfterEffectsSDK'
 npm run package:windows
 ```
 
-SDK paths may also be set through `AE_SDK_PATH` and `PREMIERE_SDK_PATH`. The native build discovers the VS x64 developer environment automatically. Output: `.local/native-color/LUTNavigatorColor.aex`, the panel CCX, and `builds/LUT-Navigator-0.5.2-Windows-x64-dev.zip` with checksums and installation instructions. Panel packaging no longer requires Python.
+SDK paths may also be set through `AE_SDK_PATH` and `PREMIERE_SDK_PATH`. The native build discovers the VS x64 developer environment automatically. Output: `.local/native-color/LUTNavigatorColor.aex`, the panel CCX, and `builds/LUT-Navigator-0.5.4-Windows-x64-dev.zip` with checksums and installation instructions. Panel packaging no longer requires Python.
 
 ## 📦 Install and transfer
 
@@ -36,3 +36,9 @@ Downloaded Adobe's Windows AE/Premiere **27.0 SDKs** into `C:\Users\Admin\code\A
 Adobe's installer installed the panel, and an elevated copy installed the native effect with an identical SHA-256. Controlled disposable-project tests in Premiere **27.0.0.88** passed actual LUT application, Technical identity plus Creative inversion, 49% intensity, stage clearing, bypass undo/redo, save/reopen and full restart. Lossless exports matched expected RGB values exactly. A five-second H.264 export decoded with mean RGB error **0.4105**, maximum **3** on an 8-bit scale. Unicode folder access survived restart; clean reference import worked. See [validation](NATIVE_COLOR_VALIDATION.md) for scope and remaining checks. The Mac build path is retained but has not been rerun on this PC.
 
 Use **disposable projects** to verify linked audio, effect creation/reuse, both stages, intensity, hold-original, undo/redo, names, actual rendered pixels, export, save/reopen and full restart. Check recursive imports, permissions/cache persistence, drive letters, spaces and Unicode paths. Test Mac project/asset transfer and visible errors for missing/corrupt assets. Record results before publishing; never replace existing release tags or label Mac binaries as Windows assets.
+
+### Panel v0.5.4 follow-up
+
+Restores stage labels and Creative intensity from the selected clip after panel reload/restart, with checksum-verified native assets and no parameter writes. The shared panel fix passed 73 core tests, 27 browser tests and Windows Premiere pixel checks. Linked video/audio application and save/reopen passed; a 30-second static 4K sequence with a 33-point LUT exported/reimported successfully. This is not a moving-footage performance benchmark. Mac-created project transfer and macOS host regression remain pending.
+
+Adobe UPIA reported success when reinstalling the same version but retained the old installed index.js here. Incrementing the numeric panel version to 0.5.4 installed the changed payload; folder tokens/preferences survived. Verify the installed payload/version instead of relying only on the installer exit status.

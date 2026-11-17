@@ -1,6 +1,7 @@
 import {createMomentaryBypass} from '../core/momentary-bypass.js';
 import {thumbnailDimensions,resizeFrame} from '../core/thumbnail.js';
 import {createNativeColor} from '../adapters/native-color.js';
+import {resolveNativeSelection} from '../adapters/native-selection.js';
 import {createColorAssetStore} from '../core/color-asset.js';
 import {createParsedLutCache} from '../adapters/parsed-lut-cache.js';
 import {createLutStore} from '../adapters/lut-store.js';
@@ -26,23 +27,47 @@ let sourceRevision=0,renderSelected=()=>{},resizeThumbnails=()=>{},resizeTimer;
 const libraryStorage=createLibraryStorage(uxp.storage.localFileSystem,localStorage);
 const $=id=>document.getElementById(id);
 let started=false,timer,busy=false,follow=true,frame=null,key='',version=0,items=[],filter='all',selected=null,role='creative',slots={technical:null,creative:null},original=false,panel,layout,failures=0;
-let renderQueue=null,renderAll=false,nativeColor=createNativeColor({ppro,assets:createColorAssetStore(uxp,require('os').homedir()),loadLut:item=>lutStore.load(item)}),confirmedCreative=null,intensityBusy=false,selectionBusy=false;
+const nativeAssets=createColorAssetStore(uxp,require('os').homedir());
+let renderQueue=null,renderAll=false,nativeColor=createNativeColor({ppro,assets:nativeAssets,loadLut:item=>lutStore.load(item)}),confirmedCreative=null,intensityBusy=false,selectionBusy=false;
+let hostSignature=null,hostSyncBusy=false,hostSyncAfter=0;
 try{renderAll=localStorage.getItem('lut-navigator:render-all')==='true';}catch{}
 let metadata={};try{metadata=JSON.parse(localStorage.getItem('navigator:uxp:metadata')||'{}');}catch{}
 if(!metadata||typeof metadata!=='object'||Array.isArray(metadata))metadata={};
 function status(source,params){message($('status'),source,params);}
-function persist(item){metadata[item.path]={favorite:item.favorite,tags:item.tags,usedAt:item.usedAt,strength:item.strength};try{localStorage.setItem('navigator:uxp:metadata',JSON.stringify(metadata));}catch{status('Preferences could not be saved.');}}
+function persist(item){metadata[item.path]={favorite:item.favorite,tags:item.tags,usedAt:item.usedAt,strength:item.strength,assetId:item.assetId};try{localStorage.setItem('navigator:uxp:metadata',JSON.stringify(metadata));}catch{status('Preferences could not be saved.');}}
 function bind(id,fn){$(id).addEventListener('click',()=>Promise.resolve().then(fn).catch(()=>{failures++;status('Operation failed. Retry or copy diagnostics.');}));}
-function syncSelection(){selected=slots[role];$('selection').hidden=!selected;if(selected){$('selection-name').textContent=selected.name;$('tags').value=selected.tags.join(', ');}$('lumetri-guide').hidden=true;}
+function syncSelection(){selected=slots[role];$('selection').hidden=!selected;if(selected){$('selection-name').textContent=selected.name;$('tags').value=selected.tags.join(', ');}$('prepare').disabled=!!selected?.nativeLut;$('lumetri-guide').hidden=true;}
 function paintSelection(){layout.render(role,name=>slots[name]);markSelection($('grid'),selected?.path||'');syncIntensity();}
+async function syncHostSelection(){
+ if(!started||!layout||hostSyncBusy||restoring||selectionBusy||intensityBusy||nativeColor.busy||comparison?.busy||Date.now()<hostSyncAfter)return;
+ hostSyncBusy=true;const request=selectionRequest;let snapshot;
+ try{
+  snapshot=await nativeColor.inspect();if(snapshot.signature===hostSignature)return;
+  const next=await resolveNativeSelection(snapshot,{assets:nativeAssets,items,loadLut:item=>lutStore.load(item),metadata});
+  if(request!==selectionRequest||selectionBusy||intensityBusy||nativeColor.busy||comparison?.busy||Date.now()<hostSyncAfter)return;
+  if((await nativeColor.inspect()).signature!==snapshot.signature)return;
+  const otherRole=role==='creative'?'technical':'creative',beforeOther=JSON.stringify([slots[otherRole]?.path,slots[otherRole]?.strength]);
+  const beforeSelected=slots[role]?.path,beforeStrength=slots[role]?.strength;
+  slots=next;hostSignature=snapshot.signature;
+  confirmedCreative=slots.creative?{path:slots.creative.path,fingerprint:snapshot.fingerprint,percent:snapshot.intensity}:null;
+  syncSelection();
+  const needsDraw=beforeOther!==JSON.stringify([slots[otherRole]?.path,slots[otherRole]?.strength])||[slots.technical,slots.creative].some(item=>item&&!items.some(source=>source.path===item.path));
+  if(needsDraw)draw();else{paintSelection();if(beforeSelected===selected?.path&&beforeStrength!==selected?.strength&&selected)renderSelected(selected);}
+ }catch(error){
+  if(request!==selectionRequest||selectionBusy||intensityBusy||nativeColor.busy||comparison?.busy)return;
+  if(slots.technical||slots.creative){slots={technical:null,creative:null};confirmedCreative=null;syncSelection();draw();}
+  hostSignature=null;
+  if(snapshot)status('LUT application stopped: {reason}',{reason:error.message});
+ }finally{hostSyncBusy=false;}
+}
 let selectionRequest=0;
 async function selectItem(item){
  const request=++selectionRequest,requestedRole=role;
  if(selectionBusy||comparison?.busy||nativeColor?.busy||intensityBusy){status('Wait for the current LUT change.');return;}
  if(item){try{await lutStore.load(item);}catch{status('This LUT cannot be previewed or applied. Check the file format.');return;}}
  if(request!==selectionRequest||requestedRole!==role)return;
- const applyingRole=role;selectionBusy=true;status('Applying LUT Navigator Color…');
- try{if(applyingRole==='creative')confirmedCreative=null;const result=await nativeColor.apply(item,applyingRole);slots[applyingRole]=item;if(item){item.usedAt=Date.now();persist(item);}syncSelection();paintSelection();if(applyingRole==='creative'&&item){confirmedCreative={path:item.path,fingerprint:result.fingerprint,percent:Math.round(item.strength*100)};}follow=false;setControl($('lock'),'LockClosed','Reference locked');$('lock').setAttribute('aria-pressed','true');status(applyingRole==='creative'?'LUT Navigator Color · Creative: {name}':'LUT Navigator Color · Technical: {name}',{name:result.look});}
+ const applyingRole=role;selectionBusy=true;hostSyncAfter=Date.now()+1200;status('Applying LUT Navigator Color…');
+ try{if(applyingRole==='creative')confirmedCreative=null;const result=await nativeColor.apply(item,applyingRole);slots[applyingRole]=item;if(item){item.assetId=result.assetId;item.usedAt=Date.now();persist(item);}hostSignature=null;syncSelection();paintSelection();if(applyingRole==='creative'&&item){confirmedCreative={path:item.path,fingerprint:result.fingerprint,percent:Math.round(item.strength*100)};}follow=false;setControl($('lock'),'LockClosed','Reference locked');$('lock').setAttribute('aria-pressed','true');status(applyingRole==='creative'?'LUT Navigator Color · Creative: {name}':'LUT Navigator Color · Technical: {name}',{name:result.look});}
  catch(error){failures++;status('LUT application stopped: {reason}',{reason:error.message});}finally{selectionBusy=false;syncIntensity();}
 }
 function setupNativeColor(){
@@ -51,7 +76,7 @@ function setupNativeColor(){
  section.appendChild(note);$('details-content').appendChild(section);
 }
 function guide(){if(!selected)return;layout.openDetails();$('lumetri-guide').hidden=false;$('lut-path').value=selected.path;message($('lumetri-target'),role==='technical'?'Basic Correction → Input LUT → Browse…':'Creative → Look → Browse…');status('Optional manual Lumetri workflow. This does not replace LUT Navigator Color.');}
-async function importEntries(entries){let added=0;for(const file of entries){if(items.some(item=>item.path===file.nativePath))continue;const saved=metadata[file.nativePath]||{};items.push({name:file.name.replace(/\.cube$/i,''),path:file.nativePath,file,favorite:saved.favorite===true,tags:Array.isArray(saved.tags)?saved.tags.filter(x=>typeof x==='string'):[],usedAt:Number(saved.usedAt)||0,strength:Number.isFinite(saved.strength)?Math.max(0,Math.min(1,saved.strength)):1});added++;}status('Indexed {added} LUTs. Files are validated as previews load.',{added});draw();}
+async function importEntries(entries){let added=0;for(const file of entries){if(items.some(item=>item.path===file.nativePath))continue;const saved=metadata[file.nativePath]||{};items.push({name:file.name.replace(/\.cube$/i,''),path:file.nativePath,file,favorite:saved.favorite===true,tags:Array.isArray(saved.tags)?saved.tags.filter(x=>typeof x==='string'):[],usedAt:Number(saved.usedAt)||0,strength:Number.isFinite(saved.strength)?Math.max(0,Math.min(1,saved.strength)):1,assetId:saved.assetId});added++;}if(added)hostSignature=null;status('Indexed {added} LUTs. Files are validated as previews load.',{added});draw();void syncHostSelection();}
 function syncIntensity(){
  cancelIntensity();
  document.querySelectorAll('.card-strength').forEach(x=>x.remove());
@@ -76,6 +101,7 @@ function syncIntensity(){
   finally{running=false;intensityBusy=false;if(current())void applyPending();}
  }
  function update(immediate){
+  hostSyncAfter=Date.now()+1200;
   const percent=Math.max(0,Math.min(100,Math.round(Number(slider.value))));if(!Number.isFinite(percent))return;
   item.strength=percent/100;value.textContent=percent+'%';persist(item);
   clearTimeout(previewTimer);previewTimer=setTimeout(()=>{if(current())renderSelected(item);},40);
@@ -103,13 +129,15 @@ let restoring=false;
 async function restoreLibrary(){
  if(restoring||nativeColor?.busy||intensityBusy)return;restoring=true;
  try{const result=await libraryStorage.restore();const previous={technical:slots.technical?.path,creative:slots.creative?.path};lutStore.clear();previewCache.clear();items=[];await importEntries(result.entries);for(const name of ['technical','creative'])slots[name]=items.find(x=>x.path===previous[name])||null;syncSelection();draw();renderLocations();if(result.unavailable.length)status('{count} saved locations are unavailable. Reconnect the drive or add the folder again.',{count:result.unavailable.length});}
- catch{status('Could not restore saved LUT locations. Add the folder again.');}finally{restoring=false;}
+ catch{status('Could not restore saved LUT locations. Add the folder again.');}finally{restoring=false;hostSignature=null;void syncHostSelection();}
 }
 function draw(){
  cancelIntensity();
  clearTimeout(resizeTimer);resizeThumbnails=()=>{};renderQueue?.stop();renderQueue=null;
  const generation=++version,grid=$('grid');grid.innerHTML='';layout.render(role,name=>slots[name]);
- const visible=filterLibrary(items,{query:$('search').value,filter});$('count').textContent=String(items.length);$('visible-count').textContent=String(visible.length);
+ const currentItems=items.map(item=>item.path===slots[role]?.path?slots[role]:item);
+ if(slots[role]&&!currentItems.some(item=>item.path===slots[role].path))currentItems.unshift(slots[role]);
+ const visible=filterLibrary(currentItems,{query:$('search').value,filter});$('count').textContent=String(currentItems.length);$('visible-count').textContent=String(visible.length);
  $('empty-state').hidden=!!frame&&visible.length>0;$('empty-folder').hidden=items.length>0;message($('empty'),!frame?'Open a sequence to preview the current frame.':items.length?'No matching LUTs.':'Choose a LUT folder to browse your looks.');
  if(!frame)return;
  const source=frame,revision=sourceRevision,browsingRole=role,other=slots[role==='creative'?'technical':'creative'];
@@ -209,6 +237,6 @@ function start(){
  document.addEventListener('visibilitychange',()=>{if(document.hidden)hold(false);});
  bind('diagnostics',async()=>{await navigator.clipboard.setContent({'text/plain':JSON.stringify({app:'LUT Navigator',version:APP_VERSION,host:'Premiere Pro',lutCount:items.length,captureAvailable:!!frame,applicationEngine:'native-color',parsedLutCacheBytes:lutStore.bytes,lutCache:lutStore.stats,previewCacheBytes:previewCache.bytes,failures},null,2)});status('Diagnostics copied without project names or file paths.');});
  // Native UXP capture uses PNG buffers, not browser Canvas/Worker APIs.
- draw();void refresh();timer=setInterval(()=>void refresh(),1200);
+ draw();void refresh();void syncHostSelection();timer=setInterval(()=>{void syncHostSelection();void refresh();},1200);
 }
-uxp.entrypoints.setup({panels:{navigator:{show(){if(started)syncIntensity();start();},hide(){cancelIntensity();void comparison?.set(false);},destroy(){cancelIntensity();void comparison?.set(false);clearInterval(timer);clearTimeout(resizeTimer);renderQueue?.stop();version++;started=false;}}},plugin:{create(){},destroy(){cancelIntensity();void comparison?.set(false);clearInterval(timer);clearTimeout(resizeTimer);renderQueue?.stop();version++;}}});
+uxp.entrypoints.setup({panels:{navigator:{show(){if(started){syncIntensity();hostSignature=null;void syncHostSelection();}start();},hide(){cancelIntensity();void comparison?.set(false);},destroy(){cancelIntensity();void comparison?.set(false);clearInterval(timer);clearTimeout(resizeTimer);renderQueue?.stop();version++;started=false;}}},plugin:{create(){},destroy(){cancelIntensity();void comparison?.set(false);clearInterval(timer);clearTimeout(resizeTimer);renderQueue?.stop();version++;}}});

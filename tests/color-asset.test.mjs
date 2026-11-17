@@ -1,5 +1,11 @@
 import{test}from'node:test';import assert from'node:assert/strict';import{createHash}from'node:crypto';
-import{encodeColorAsset,colorAssetBaseUrl,createColorAssetStore}from'../src/core/color-asset.js';import{parseCube,makeCube}from'../src/core/cube.js';
+import{encodeColorAsset,decodeColorAsset,colorAssetId,colorAssetBaseUrl,createColorAssetStore}from'../src/core/color-asset.js';import{parseCube,makeCube}from'../src/core/cube.js';
+test('reads the shared native binary format and rejects corruption and invalid IDs',()=>{
+ const lut=parseCube(makeCube('saved',rgb=>rgb,2)),asset=encodeColorAsset(lut),decoded=decodeColorAsset(asset.bytes,asset.id);
+ assert.deepEqual(decoded.values,lut.values);assert.deepEqual(decoded.domainMin,lut.domainMin);assert.equal(colorAssetId(asset.words),asset.id);assert.equal(colorAssetId(Array(8).fill(0)),null);
+ assert.throws(()=>colorAssetId([1]),/identifier/);assert.throws(()=>colorAssetId(Array(8).fill(1.1)),/identifier/);
+ const bad=asset.bytes.slice();bad[bad.length-1]^=1;assert.throws(()=>decodeColorAsset(bad,asset.id),/checksum/);assert.throws(()=>decodeColorAsset(asset.bytes.subarray(0,40),asset.id),/size/);
+});
 test('asset library resolves Windows drives, Unicode profiles and existing Mac paths',()=>{
  assert.equal(colorAssetBaseUrl('C:\\Users\\色 Grader'),'file:/C:/Users/色 Grader/AppData/Local');
  assert.equal(colorAssetBaseUrl('D:/Profiles/Test Person/'),'file:/D:/Profiles/Test Person/AppData/Local');
@@ -31,6 +37,7 @@ test('asset store preserves immutable grade bytes and writes a safe human-readab
  const store=createColorAssetStore({storage:{formats:{binary:'binary'},localFileSystem:{getEntryWithUrl:async()=>folder}}},'/fixture');
  const lut=parseCube(makeCube('Name',x=>x,2)),asset=encodeColorAsset(lut);
  assert.deepEqual(await store.put(lut,'Warm|Day\nTest'),asset.words);assert.equal(files.get(asset.id+'.name').data,'Warm Day Test');
+ const restored=await store.get(asset.words);assert.equal(restored.name,'Warm Day Test');assert.equal(restored.id,asset.id);assert.deepEqual(restored.lut.values,lut.values);
  const original=files.get(asset.id+'.lnclut');await store.put(lut,'Renamed');assert.equal(files.get(asset.id+'.lnclut'),original);assert.equal(files.get(asset.id+'.name').data,'Renamed');
  original.data=new ArrayBuffer(1);await assert.rejects(store.put(lut,'Damaged'),/damaged/);
 });

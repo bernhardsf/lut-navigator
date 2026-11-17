@@ -2,25 +2,29 @@ import {APP_VERSION} from '../src/version.js';
 import {test,expect} from '@playwright/test';
 import {readFile} from 'node:fs/promises';
 // Simulated Adobe APIs verify the bundled native entrypoint, not UXP compatibility.
-async function openNative(page,count=1,helper=false,hasLumetri=true,largeFrame=false,home='/test-home'){
+async function openNative(page,count=1,helper=false,hasLumetri=true,largeFrame=false,home='/test-home',persistNative=false){
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
- await page.addInitScript(home=>{window.nativeHome=home;},home);
+ await page.addInitScript(({home,persistNative})=>{window.nativeHome=home;window.persistNativeFixture=persistNative;},{home,persistNative});
  await page.addInitScript(({count,helper,hasLumetri,largeFrame})=>{
   let png;
   delete window.TextEncoder;delete window.TextDecoder;
   const cube='LUT_3D_SIZE 2\n0 0 0\n1 0 0\n0 1 0\n1 1 0\n0 0 1\n1 0 1\n0 1 1\n1 1 1';
-  const files=()=>Array.from({length:count},(_,i)=>({name:count===1?'My look.cube':`Look ${i}.cube`,nativePath:`/test/${count===1?'My look':`Look ${i}`}.cube`,read:async()=>cube}));
+  const files=()=>window.nativeFilesUnavailable?[]:Array.from({length:count},(_,i)=>({name:count===1?'My look.cube':`Look ${i}.cube`,nativePath:`/test/${count===1?'My look':`Look ${i}`}.cube`,read:async()=>cube}));
   const sequence={guid:'test',name:'Disposable sequence',getPlayerPosition:async()=>({ticks:'1'}),getFrameSize:async()=>({width:1920,height:1080})};
-  window.nativeIntensity=12;window.intensityWrites=[];
-  const intensity={displayName:'Creative intensity',isTimeVarying:()=>false,getStartValue:()=>({value:{value:window.nativeIntensity}}),createKeyframe:value=>({value}),createSetValueAction:key=>()=>{window.nativeIntensity=key.value;window.intensityWrites.push(key.value);}};
-  const assetParam=name=>{let value=0;return {displayName:name,isTimeVarying:async()=>false,getStartValue:async()=>({value:{value}}),createKeyframe:v=>({value:v}),createSetValueAction:key=>()=>{value=key.value;}};};
+  const savedValue=(name,fallback)=>window.persistNativeFixture?JSON.parse(localStorage.getItem('native-fixture:'+name)??JSON.stringify(fallback)):fallback;
+  const saveValue=(name,value)=>{if(window.persistNativeFixture)localStorage.setItem('native-fixture:'+name,JSON.stringify(value));};
+  window.nativeWrites=0;window.nativeIntensity=savedValue('intensity',12);window.intensityWrites=[];
+  const intensity={displayName:'Creative intensity',isTimeVarying:()=>false,getStartValue:()=>({value:{value:window.nativeIntensity}}),createKeyframe:value=>({value}),createSetValueAction:key=>()=>{window.nativeIntensity=key.value;window.intensityWrites.push(key.value);window.nativeWrites++;saveValue('intensity',key.value);}};
+  const assetParam=name=>{let value=savedValue(name,0);return {displayName:name,isTimeVarying:async()=>false,getStartValue:async()=>({value:{value}}),createKeyframe:v=>({value:v}),createSetValueAction:key=>()=>{value=key.value;window.nativeWrites++;saveValue(name,value);}};};
   const params=[...['Technical','Creative'].flatMap(stage=>Array.from({length:8},(_,i)=>assetParam(stage+' asset '+(i+1)))),intensity,assetParam('Technical LUT'),assetParam('Creative LUT'),assetParam('Bypass LUTs')];window.bypassParam=params.at(-1);
-  const matches=['AE.ADBE Opacity','AE.ADBE Motion',...(hasLumetri?['AE.ADBE Lumetri']:[])];window.nativeEffects=matches;window.appendedEffects=0;
-  const clip={getName:async()=> 'Test clip',getTrackIndex:async()=>0,getStartTime:async()=>({ticks:'0'}),getEndTime:async()=>({ticks:'100'}),getProjectItem:async()=>({getMediaFilePath:async()=>'/test/reference.png'}),getComponentChain:async()=>({getComponentCount:async()=>matches.length,createAppendComponentAction:component=>()=>{matches.push(component.matchName);window.appendedEffects++;},getComponentAtIndex:async i=>({getMatchName:async()=>matches[i],getParamCount:()=>params.length,getParam:j=>params[j]})})};
+  const matches=['AE.ADBE Opacity','AE.ADBE Motion',...(hasLumetri?['AE.ADBE Lumetri']:[])];if(savedValue('hasEffect',false))matches.push('AE.org.bernhardsf.LUTNavigatorColor');window.nativeEffects=matches;window.appendedEffects=0;
+  const clip={getName:async()=> 'Test clip',getTrackIndex:async()=>0,getStartTime:async()=>({ticks:'0'}),getEndTime:async()=>({ticks:'100'}),getProjectItem:async()=>({getMediaFilePath:async()=>'/test/reference.png'}),getComponentChain:async()=>({getComponentCount:async()=>matches.length,createAppendComponentAction:component=>()=>{matches.push(component.matchName);window.appendedEffects++;saveValue('hasEffect',true);},getComponentAtIndex:async i=>({getMatchName:async()=>matches[i],getParamCount:()=>params.length,getParam:j=>params[j]})})};
   const audio={getComponentChain:async()=>({getComponentCount:async()=>1,getComponentAtIndex:async()=>({getMatchName:async()=>'AE.ADBE Volume'})})};
   window.videoSelectionCount=1;sequence.getSelection=async()=>({getTrackItems:async()=>[...Array(window.videoSelectionCount).fill(clip),audio]});
   const ppro={VideoFilterFactory:{createComponent:async matchName=>({matchName})},Project:{getActiveProject:async()=>({path:'/test/project.prproj',getActiveSequence:async()=>sequence,lockedAccess:fn=>fn(),executeTransaction:fn=>{fn({addAction:a=>a()});return true;}})},ClipProjectItem:{cast:x=>x},Exporter:{exportSequenceFrame:async()=>{window.frameCaptures=(window.frameCaptures||0)+1;return true;}}};
-  const assetFiles=new Map(),assetFolder={getEntry:async name=>{if(['LUT Navigator','Color','assets'].includes(name))return assetFolder;if(!assetFiles.has(name))throw Error('missing');return assetFiles.get(name);},createFile:async name=>{let bytes;const f={write:async b=>{bytes=b;},read:async()=>bytes};assetFiles.set(name,f);return f;}};
+  const assetFiles=new Map();
+  const fileEntry=(name,initial)=>{let bytes=initial;return {write:async b=>{bytes=b;saveValue('asset:'+name,typeof b==='string'?{text:b}:{binary:Array.from(new Uint8Array(b))});},read:async()=>bytes};};
+  const assetFolder={getEntry:async name=>{if(['LUT Navigator','Color','assets'].includes(name))return assetFolder;if(!assetFiles.has(name)){const saved=savedValue('asset:'+name,null);if(!saved)throw Error('missing');assetFiles.set(name,fileEntry(name,saved.text??new Uint8Array(saved.binary).buffer));}return assetFiles.get(name);},createFile:async name=>{const f=fileEntry(name);assetFiles.set(name,f);return f;}};
   const uxp={shell:{openExternal:async url=>{window.openedProjectUrl=url;return '';}},entrypoints:{setup:definition=>{if(typeof definition.plugin.create!=='function')throw Error('Missing plugin create lifecycle');setTimeout(()=>{definition.plugin.create();const c=document.createElement('canvas');c.width=largeFrame?960:8;c.height=largeFrame?540:4;const context=c.getContext('2d');context.fillStyle='red';context.fillRect(0,0,c.width,c.height);png=Uint8Array.from(atob(c.toDataURL().split(',')[1]),x=>x.charCodeAt(0));definition.panels.navigator.show();},0);}},storage:{formats:{binary:'binary'},localFileSystem:{getEntryWithUrl:async()=>assetFolder,getTemporaryFolder:async()=>({nativePath:'/temp',getEntry:async()=>({read:async()=>png.buffer}),createFile:async()=>({nativePath:'/temp/frame.png',read:async()=>png.buffer,delete:async()=>{}})}),createPersistentToken:async entry=>entry.nativePath,getEntryForPersistentToken:async token=>token==='/test'?({name:'test',nativePath:'/test',isFolder:true,getEntries:async()=>files()}):files().find(file=>file.nativePath===token),getFolder:async()=>({name:'test',nativePath:'/test',isFolder:true,getEntries:async()=>files()}),getFileForOpening:async()=>files()}}};
   window.require=name=>name==='uxp'?uxp:name==='os'?{homedir:()=>window.nativeHome}:ppro;
  },{count,helper,hasLumetri,largeFrame});
@@ -29,6 +33,27 @@ async function openNative(page,count=1,helper=false,hasLumetri=true,largeFrame=f
  await page.route('**/style.css',async route=>route.fulfill({contentType:'text/css',body:await readFile('dist/style.css','utf8')}));
  await page.goto('/native-test');return errors;
 }
+test('reopened panel restores the selected clip without timeline writes and follows host selection',async({page})=>{
+ const errors=await openNative(page,1,false,false,false,'C:\\Users\\色 Grader',true);
+ await page.locator('#import').click();await page.locator('.card:not([data-lut-id=""]) .choose').click();
+ await page.locator('[data-lut-role=technical]').click();await page.locator('.card:not([data-lut-id=""]) .choose').click();
+ await page.locator('[data-lut-role=creative]').click();
+ await page.locator('.card-strength sp-slider').evaluate(el=>{el.value=49;el.dispatchEvent(new Event('change'));});
+ await expect.poll(()=>page.evaluate(()=>window.nativeIntensity)).toBe(49);
+ await page.reload();await expect(page.locator('#technical-selection')).toHaveText('My look');await expect(page.locator('#creative-selection')).toHaveText('My look');
+ await expect(page.locator('.card-strength sp-slider')).toHaveJSProperty('value',49);
+ expect(await page.evaluate(()=>window.nativeWrites)).toBe(0);expect(await page.evaluate(()=>window.appendedEffects)).toBe(0);
+ await page.evaluate(()=>{window.nativeIntensity=63;});await expect(page.locator('.card-strength sp-slider')).toHaveJSProperty('value',63);
+ expect(await page.evaluate(()=>window.nativeWrites)).toBe(0);
+ await page.evaluate(()=>{window.videoSelectionCount=0;});await expect(page.locator('#creative-selection')).toHaveText('None');
+ await page.evaluate(()=>{window.videoSelectionCount=1;});await expect(page.locator('#creative-selection')).toHaveText('My look');
+ // Original .cube files may be absent on a receiving machine. The immutable
+ // native asset library is sufficient to restore the saved grade's controls.
+ await page.addInitScript(()=>{window.nativeFilesUnavailable=true;});await page.reload();
+ await expect(page.locator('#creative-selection')).toHaveText('My look');await expect(page.locator('#technical-selection')).toHaveText('My look');
+ await expect(page.locator('.card[data-lut-id^="native-asset:"]')).toHaveCount(1);expect(await page.evaluate(()=>window.nativeWrites)).toBe(0);expect(errors).toEqual([]);
+});
+
 test('Windows profile loads the shared UXP bundle and applies both stages',async({page})=>{
  const errors=await openNative(page,1,false,false,false,'C:\\Users\\色 Grader');
  await expect(page.locator('#connection-title')).toHaveText('Connected to Premiere Pro');

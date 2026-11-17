@@ -1,6 +1,6 @@
 # 🗺 Roadmap
 
-Current release: panel **0.5.2**, native effect **0.2.0**. The repository remains private. See [validation](NATIVE_COLOR_VALIDATION.md) for evidence and test boundaries.
+This Windows branch prepares development panel **0.5.4**, native effect **0.2.0**. Published downloads remain macOS-only. The repository remains private. See [validation](NATIVE_COLOR_VALIDATION.md) for evidence and test boundaries.
 
 ## ✅ Implemented
 
@@ -14,12 +14,12 @@ Current release: panel **0.5.2**, native effect **0.2.0**. The repository remain
 ## 🔜 Next
 
 - Verify a fresh second-Mac installation, downloaded-file Gatekeeper behavior, and project/asset transfer; add Developer ID signing and notarization.
-- Extend the [Windows x64 build](WINDOWS_PORT.md) beyond its controlled RGB fixture checks: linked audio, Mac project/asset transfer, missing/corrupt asset host errors and sustained hold-original capture. Rendered output, intensity, bypass undo/redo, stage clearing, export, save/reopen and full restart now pass in Premiere 27.0.0.88. Restore panel selection indicators from the active effect after reopening; currently only the native grade/names persist.
-- Measure Premiere preview latency and 4K CPU rendering; assess GPU rendering and grid virtualization.
-- Extend real-host coverage: linked-audio rendered output/save-reopen, rapid resizing, focus loss, cancellation, keyboard access and complex timelines.
+- Extend the [Windows x64 build](WINDOWS_PORT.md): Mac project/asset transfer, missing/corrupt asset host errors and sustained hold-original capture. Rendered output, intensity, bypass undo/redo, stage clearing, export, linked-audio save/reopen and full restart pass in Premiere 27.0.0.88. Panel v0.5.4 restores stage names and intensity from the active effect without reapplying it. Repeat this shared-panel change on macOS.
+- Measure preview latency and moving 4K footage with dropped-frame counts; assess GPU rendering and grid virtualization. A 30-second static 3840×2160 fixture with a 33-point LUT exported successfully, with exact lossless pixels.
+- Extend real-host coverage: non-silent audio fidelity, rapid resizing, focus loss, cancellation, keyboard access and complex timelines.
 - Validate HDR, wide gamut, transparency and preview color management. Current RGB fixtures do not establish these.
 - Add project-specific asset collection/relinking only after a reliable dependency inventory exists. Favorites, recent selections and application history are not proof of project usage.
 
 ## ⚠️ Current limits
 
-Apple silicon only; no validated Intel/Windows build. Supports 3D `.cube` sizes 2–65, not 1D/shaper or `.look`. CPU rendering; no broad production-performance claim. Captures include existing effects. Projects require the external LUT asset library. Multi-video selection/batch application is unsupported.
+Published downloads target Apple silicon. A Windows x64 development build has controlled Premiere validation; Intel Macs remain unverified. Supports 3D `.cube` sizes 2–65, not 1D/shaper or `.look`. CPU rendering; no broad production-performance claim. Captures include existing effects. Projects require the external LUT asset library. Multi-video selection/batch application is unsupported.

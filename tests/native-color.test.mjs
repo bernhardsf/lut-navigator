@@ -8,13 +8,33 @@ function fixture(){
  const project={path:'/fixture.prproj',getActiveSequence:async()=>sequence,lockedAccess:fn=>fn(),executeTransaction:(fn,label)=>{const actions=[];fn({addAction:a=>actions.push(a)});actions.forEach(a=>a());state.transactions.push(label);return true;}};
  const pp={Project:{getActiveProject:async()=>project},ClipProjectItem:{cast:x=>x},VideoFilterFactory:{createComponent:async()=>({})}};
  const assets={put:async lut=>Array(8).fill(lut.word)};
- const engine=createNativeColor({ppro:pp,assets,loadLut:async item=>item});return{state,params,engine,assets};
+ const engine=createNativeColor({ppro:pp,assets,loadLut:async item=>item});return{state,params,engine,assets,reopen:()=>createNativeColor({ppro:pp,assets,loadLut:async item=>item})};
 }
 test('adds once, replaces each stage, clears only the requested stage',async()=>{
  const{engine,state,params}=fixture();await engine.apply({word:11,name:'T'},'technical');await engine.apply({word:22,name:'C',strength:.5},'creative');assert.equal(state.appends,1);assert.equal(params[0].n,11);assert.equal(params[8].n,22);assert.equal(params[16].n,50);
  await engine.apply({word:33,name:'C2'},'creative');assert.equal(params[8].n,33);await engine.apply(null,'creative');assert.equal(params[8].n,0);assert.equal(params[0].n,11);assert.equal(state.appends,1);
 });
 test('original on a clip without an effect makes no project changes',async()=>{const{engine,state}=fixture();await engine.apply(null,'creative');assert.equal(state.appends,0);assert.equal(state.writes,0);});
+
+test('a reopened engine reads both saved stages without writes and permits guarded intensity',async()=>{
+ const{engine,reopen,state,params}=fixture();await engine.apply({word:11,name:'T'},'technical');await engine.apply({word:22,name:'C',strength:.49},'creative');
+ const fresh=reopen(),before=state.writes,snapshot=await fresh.inspect();
+ assert.deepEqual(snapshot.technical.words,Array(8).fill(11));assert.deepEqual(snapshot.creative.words,Array(8).fill(22));assert.equal(snapshot.intensity,49);assert.equal(state.writes,before);
+ await fresh.setIntensity(63,snapshot.fingerprint);assert.equal(params[16].n,63);
+ params[8].n=23;await assert.rejects(fresh.setIntensity(20,snapshot.fingerprint),/outside the panel/);
+});
+
+test('readback rejects invalid IDs, animation, ambiguous selections and selection races',async()=>{
+ const{engine,reopen,state,params}=fixture();await engine.apply({word:1},'creative');
+ params[8].n=1.5;await assert.rejects(reopen().inspect(),/identifier/);params[8].n=1;
+ params[16].animated=true;await assert.rejects(reopen().inspect(),/Animated/);params[16].animated=false;
+ state.selection=2;await assert.rejects(reopen().inspect(),/only one video/);state.selection=1;
+ const read=params[8].getStartValue;params[8].getStartValue=async()=>{state.track++;return read();};await assert.rejects(reopen().inspect(),/changed during readback/);
+});
+
+test('readback represents an ungraded clip and zero stages without creating an effect',async()=>{
+ const{engine,state}=fixture();const snapshot=await engine.inspect();assert.equal(snapshot.creative,null);assert.equal(snapshot.technical,null);assert.equal(state.writes,0);assert.equal(state.appends,0);
+});
 test('rejects selection changes while assets are written',async()=>{const{engine,state,assets}=fixture();assets.put=async()=>{state.track=1;return Array(8).fill(1);};await assert.rejects(engine.apply({word:1},'creative'),/selection changed/);assert.equal(state.appends,0);});
 test('rejects duplicate effects and multiple selected clips',async()=>{const{engine,state}=fixture();state.selection=2;await assert.rejects(engine.apply({word:1},'creative'),/only one video/);state.selection=1;state.matches.push(COLOR_MATCH,COLOR_MATCH);await assert.rejects(engine.apply({word:1},'creative'),/more than one/);assert.equal(state.writes,0);});
 test('intensity checks target, external LUT changes and animation',async()=>{const{engine,state,params}=fixture();const r=await engine.apply({word:1},'creative');await engine.setIntensity(37,r.fingerprint);assert.equal(params[16].n,37);state.track=1;await assert.rejects(engine.setIntensity(20,r.fingerprint),/Reapply/);state.track=0;params[8].n=2;await assert.rejects(engine.setIntensity(20,r.fingerprint),/outside the panel/);params[8].n=1;params[16].animated=true;await assert.rejects(engine.setIntensity(20,r.fingerprint),/Animated/);assert.equal(params[16].n,37);});
