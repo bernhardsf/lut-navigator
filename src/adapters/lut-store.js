@@ -9,6 +9,7 @@ export function createLutStore(limit=32*1024*1024,{disk=null}={}){
   clear(){generation++;cache.clear();pending.clear();},
   async load(item){
    if(!item)return null;
+   if(item.nativeLut)return item.nativeLut;
    const hit=cache.get(item.path);if(hit){stats.memoryHits++;return hit;}
    if(pending.has(item.path))return pending.get(item.path);
    const current=generation;

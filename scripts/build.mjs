@@ -32,4 +32,4 @@ async function compile(){
 }
 await compile();
 if(process.argv.includes('--watch')){let timer;let running=false;async function rebuild(){if(running){timer=setTimeout(rebuild,100);return;}running=true;try{await compile();}catch(e){console.error(e);}finally{running=false;}}
- watch('.',{recursive:true},(_,file)=>{if(file&&(file.startsWith('src/')||file.startsWith('assets/')||['index.html','style.css','manifest.json','package.json'].includes(file))){clearTimeout(timer);timer=setTimeout(rebuild,150);}});}
+ watch('.',{recursive:true},(_,file)=>{file=file?.replaceAll('\\','/');if(file&&(file.startsWith('src/')||file.startsWith('assets/')||['index.html','style.css','manifest.json','package.json'].includes(file))){clearTimeout(timer);timer=setTimeout(rebuild,150);}});}

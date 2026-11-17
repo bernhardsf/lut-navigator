@@ -323,6 +323,16 @@ const liveIntensityCopy={
 for(const [source,values]of Object.entries(liveIntensityCopy))for(const [index,locale]of ['ja','es','de'].entries())catalogs[locale][source]=values[index];
 
 const nativeErrorCopy={
+ "Cannot locate the native LUT asset library: invalid home directory.":["ホームディレクトリが無効なため、ネイティブ LUT ライブラリを見つけられません。","No se encuentra la biblioteca LUT nativa: el directorio de usuario no es válido.","Die native LUT-Bibliothek wurde nicht gefunden: ungültiges Benutzerverzeichnis."],
+ "Missing LUT asset. Restore the LUT Navigator Color asset library on this computer.":["LUT データがありません。このコンピューターに LUT Navigator Color のライブラリを復元してください。","Faltan datos LUT. Restaura la biblioteca de LUT Navigator Color en este equipo.","LUT-Daten fehlen. Die LUT Navigator Color-Bibliothek auf diesem Computer wiederherstellen."],
+ "Invalid native Creative intensity.":["ネイティブのクリエイティブ強度が無効です。", "La intensidad Creative nativa no es válida.", "Ungültige native Creative-Intensität."],
+ "Clip selection or native LUTs changed during readback.":["読み取り中にクリップの選択またはネイティブ LUT が変わりました。", "La selección de clips o las LUTs nativas cambiaron durante la lectura.", "Die Clip-Auswahl oder die nativen LUTs wurden beim Auslesen geändert."],
+ "Invalid native LUT asset identifier.":["ネイティブ LUT データの識別子が無効です。", "El identificador de los datos LUT nativos no es válido.", "Ungültige Kennung der nativen LUT-Daten."],
+ "Invalid native LUT asset.":["ネイティブ LUT データが無効です。", "Los datos LUT nativos no son válidos.", "Ungültige native LUT-Daten."],
+ "Invalid native LUT asset size.":["ネイティブ LUT データのサイズが無効です。", "El tamaño de los datos LUT nativos no es válido.", "Ungültige Größe der nativen LUT-Daten."],
+ "Native LUT asset checksum mismatch.":["ネイティブ LUT データのチェックサムが一致しません。", "La suma de comprobación de los datos LUT nativos no coincide.", "Die Prüfsumme der nativen LUT-Daten stimmt nicht überein."],
+ "Invalid native LUT asset values.":["ネイティブ LUT データの値が無効です。", "Los valores de los datos LUT nativos no son válidos.", "Ungültige Werte in den nativen LUT-Daten."],
+ "Invalid native LUT asset domain.":["ネイティブ LUT データの入力範囲が無効です。", "El dominio de los datos LUT nativos no es válido.", "Ungültiger Wertebereich der nativen LUT-Daten."],
  "Open a saved project and select one timeline video clip.":["保存済みのプロジェクトを開き、タイムラインでビデオクリップを1つ選択してください。", "Abre un proyecto guardado y selecciona un clip de vídeo en la línea de tiempo.", "Ein gespeichertes Projekt öffnen und einen Videoclip in der Timeline auswählen."],
  "Select a video clip in the timeline, then click a LUT.":["タイムラインでビデオクリップを選択してから、LUT をクリックしてください。", "Selecciona un clip de vídeo en la línea de tiempo y haz clic en una LUT.", "Einen Videoclip in der Timeline auswählen und dann eine LUT anklicken."],
  "Select only one video clip; linked audio can stay selected.":["ビデオクリップを1つだけ選択してください。リンクされたオーディオは選択したままで構いません。", "Selecciona solo un clip de vídeo; el audio vinculado puede seguir seleccionado.", "Nur einen Videoclip auswählen; verknüpftes Audio kann ausgewählt bleiben."],

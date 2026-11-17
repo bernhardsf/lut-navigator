@@ -3,7 +3,10 @@ import {readFile,writeFile,mkdir,readdir,cp,rename} from 'node:fs/promises';
 import {homedir} from 'node:os';
 import {execFileSync} from 'node:child_process';
 import path from 'node:path';
-if(process.platform!=='darwin')throw Error('This helper currently supports macOS only. Install the CCX using Creative Cloud on Windows.');
+if(process.platform==='win32'){
+ const {installWindowsPanel}=await import('./install-windows.mjs');await installWindowsPanel();
+}else{
+if(process.platform!=='darwin')throw Error('Local installation supports macOS and Windows.');
 const manifest=JSON.parse(await readFile('dist/manifest.json','utf8'));
 const registry=path.join(homedir(),'Library/Application Support/Adobe/UXP/PluginsInfo/v1/premierepro.json');
 let before={plugins:[]};
@@ -36,3 +39,4 @@ for(const plugin of before.plugins)if(!found.has(plugin.pluginId))after.plugins.
 await writeFile(registry,JSON.stringify(after));
 if(!found.has(manifest.id))throw Error('Adobe did not register the extension.');
 console.log('Installed LUT Navigator; existing plugin registrations preserved.');
+}
