@@ -1,6 +1,6 @@
 # 🎨 LUT Navigator Color
 
-Independent native CPU effect, currently **v0.2.0**, for Apple silicon Premiere. The panel creates/reuses one effect and writes its parameters directly. Technical runs before Creative; Creative intensity is 0–100%.
+Independent native CPU effect, currently **v0.2.0**, validated in Apple silicon Premiere. The Windows x64 effect builds with Adobe 27.0 SDKs and is recognized by Premiere 27.0, but Windows rendered output and project persistence remain unvalidated. The panel creates/reuses one effect and writes its parameters directly. Technical runs before Creative; Creative intensity is 0–100%.
 
 ## 🎛 Controls
 
@@ -21,13 +21,15 @@ npm run install:color
 npm run install:local
 ```
 
-Restart Premiere after replacing the native effect. It installs in your user MediaCore folder without administrator access. Builds are ad-hoc signed and unnotarized.
+Restart Premiere after replacing the native effect. macOS installs in your user MediaCore folder without administrator access; its builds are ad-hoc signed and unnotarized. Windows uses MSVC/PiPLtool to build `LUTNavigatorColor.aex`, then installs in `%ProgramFiles%\Adobe\Common\Plug-ins\7.0\MediaCore` (administrator access normally required). See [Windows setup](../../docs/WINDOWS_PORT.md).
 
 ## 💾 Assets and projects
 
 Validated cubes become immutable `.lnclut` assets, with companion `.name` files, under:
 
 `~/Library/Application Support/LUT Navigator/Color/assets/`
+
+Windows uses `%USERPROFILE%\AppData\Local\LUT Navigator\Color\assets\`. Both platforms use the same asset format, IDs, match name and parameter indices. Copy the **contents** of the Mac asset library into the Windows library when transferring projects. This cross-host workflow still requires Premiere validation.
 
 The first 128 SHA-256 bits identify domain/table data; projects store eight nonanimated 16-bit integers per stage. The renderer checks dimensions, finite values and checksums; missing/corrupt assets cause a render error. Immutable table caching is capped at 16 entries.
 
@@ -41,4 +43,4 @@ The first 128 SHA-256 bits identify domain/table data; projects store eight nona
 - One video clip with linked audio supported; multiple video selections and duplicate Navigator effects rejected.
 - First application uses two undo transactions (add effect, set LUT); replacement uses one.
 
-`npm run test:color` checks the kernel and 4,096 JS parity samples; `npm test` covers assets/adapter guards. See [host validation and limits](../../docs/NATIVE_COLOR_VALIDATION.md).
+`npm run test:color` checks the kernel, 4,096 JS parity samples, platform hashing, Unicode asset reads and the panel/renderer directory agreement using MSVC on Windows or clang on macOS. `npm test` covers assets/adapter guards. See [host validation and limits](../../docs/NATIVE_COLOR_VALIDATION.md).

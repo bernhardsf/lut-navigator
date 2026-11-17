@@ -9,20 +9,17 @@
 #include "PrSDKAESupport.h"
 #include "AE_EffectSuites.h"
 #include "kernel.hpp"
-#include <CommonCrypto/CommonDigest.h>
+#include "platform.hpp"
 #include <fstream>
 #include <memory>
 #include <mutex>
 #include <map>
 #include <sstream>
 #include <iomanip>
-#include <unistd.h>
-#include <pwd.h>
 using namespace navigator_color;
 namespace {
 constexpr int intensity=17,technicalLabel=18,creativeLabel=19,bypass=20,count=21;
 std::map<std::string,std::string> labels;
-std::string assetDirectory(){struct passwd record{},*account=nullptr;char buffer[16384];if(getpwuid_r(getuid(),&record,buffer,sizeof(buffer),&account)!=0||!account)throw std::runtime_error("Cannot locate LUT asset library");return std::string(account->pw_dir)+"/Library/Application Support/LUT Navigator/Color/assets/";}
 std::mutex cacheMutex;
 std::map<std::string,std::shared_ptr<const Cube>> cache;
 std::string id(PF_ParamDef* p[],int offset){std::ostringstream s;bool any=false;for(int i=0;i<8;i++){int v=p[offset+i]->u.sd.value;if(v<0||v>65535)throw std::runtime_error("Invalid LUT asset ID");any|=v!=0;s<<std::hex<<std::setw(4)<<std::setfill('0')<<v;}return any?s.str():"";}
@@ -30,12 +27,11 @@ std::shared_ptr<const Cube> load(const std::string& key){
  if(key.empty())return {};
  std::lock_guard<std::mutex> lock(cacheMutex);
  if(auto i=cache.find(key);i!=cache.end())return i->second;
- struct passwd record{},*account=nullptr;char userBuffer[16384];if(getpwuid_r(getuid(),&record,userBuffer,sizeof(userBuffer),&account)!=0||!account)throw std::runtime_error("Cannot locate LUT asset library");
- std::string path=std::string(account->pw_dir)+"/Library/Application Support/LUT Navigator/Color/assets/"+key+".lnclut";
+ auto path=assetDirectory()/(key+".lnclut");
  std::ifstream file(path,std::ios::binary|std::ios::ate);if(!file)throw std::runtime_error("Missing LUT asset. Restore the LUT Navigator Color asset library on this computer.");
  auto n=file.tellg();if(n<36||n>36+65*65*65*12)throw std::runtime_error("Invalid LUT asset length");
  std::vector<uint8_t> bytes(static_cast<size_t>(n));file.seekg(0);if(!file.read(reinterpret_cast<char*>(bytes.data()),n))throw std::runtime_error("Cannot read LUT asset");
- unsigned char digest[CC_SHA256_DIGEST_LENGTH];CC_SHA256(bytes.data(),CC_LONG(bytes.size()),digest);std::ostringstream h;for(int i=0;i<16;i++)h<<std::hex<<std::setw(2)<<std::setfill('0')<<int(digest[i]);if(h.str()!=key)throw std::runtime_error("LUT asset checksum mismatch");
+ if(assetId(bytes)!=key)throw std::runtime_error("LUT asset checksum mismatch");
  auto cube=std::make_shared<const Cube>(decode(bytes));if(cache.size()>=16)cache.erase(cache.begin());cache.emplace(key,cube);return cube;
 }
 PF_Err params(PF_InData* in_data,PF_OutData* out_data){
@@ -49,7 +45,7 @@ PF_Err updateUI(PF_InData* in,PF_ParamDef* p[]){
  const PF_ParamUtilsSuite3* suite=nullptr;if(in->pica_basicP->AcquireSuite(kPFParamUtilsSuite,kPFParamUtilsSuiteVersion3,reinterpret_cast<const void**>(&suite)))return PF_Err_NONE;
  for(int stage=0;stage<2;stage++){
   auto key=id(p,stage?9:1);std::string name="None";
-  if(!key.empty()){std::ifstream f(assetDirectory()+key+".name");if(f)std::getline(f,name);else name="Imported LUT ("+key.substr(0,8)+")";}
+  if(!key.empty()){std::ifstream f(assetDirectory()/(key+".name"));if(f)std::getline(f,name);else name="Imported LUT ("+key.substr(0,8)+")";}
   for(auto& c:name)if(c=='|'||static_cast<unsigned char>(c)<32)c=' ';if(name.size()>240){size_t end=240;while(end>0&&(static_cast<unsigned char>(name[end])&0xc0)==0x80)--end;name.resize(end);}
   // Retain backing strings: the SDK may keep the menu text pointer.
   auto& stable=labels.try_emplace(name,name).first->second;
@@ -76,7 +72,12 @@ PF_Err render(PF_InData* in,PF_ParamDef* p[],PF_LayerDef* output){
  return PF_Err_NONE;
 }
 }
-extern "C" __attribute__((visibility("default"))) PF_Err EffectMain(PF_Cmd cmd,PF_InData* in,PF_OutData* out,PF_ParamDef* p[],PF_LayerDef* output,void*){
+#ifdef _WIN32
+#define NAVIGATOR_EXPORT __declspec(dllexport)
+#else
+#define NAVIGATOR_EXPORT __attribute__((visibility("default")))
+#endif
+extern "C" NAVIGATOR_EXPORT PF_Err EffectMain(PF_Cmd cmd,PF_InData* in,PF_OutData* out,PF_ParamDef* p[],PF_LayerDef* output,void*){
  try{switch(cmd){
  case PF_Cmd_GLOBAL_SETUP:{out->my_version=PF_VERSION(0,2,0,PF_Stage_DEVELOP,1);out->out_flags=PF_OutFlag_DEEP_COLOR_AWARE|PF_OutFlag_SEND_UPDATE_PARAMS_UI;out->out_flags2=0;
  const PF_PixelFormatSuite1* suite=nullptr;if(in->pica_basicP->AcquireSuite(kPFPixelFormatSuite,1,reinterpret_cast<const void**>(&suite)))return PF_Err_BAD_CALLBACK_PARAM;

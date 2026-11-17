@@ -2,8 +2,9 @@ import {APP_VERSION} from '../src/version.js';
 import {test,expect} from '@playwright/test';
 import {readFile} from 'node:fs/promises';
 // Simulated Adobe APIs verify the bundled native entrypoint, not UXP compatibility.
-async function openNative(page,count=1,helper=false,hasLumetri=true,largeFrame=false){
+async function openNative(page,count=1,helper=false,hasLumetri=true,largeFrame=false,home='/test-home'){
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
+ await page.addInitScript(home=>{window.nativeHome=home;},home);
  await page.addInitScript(({count,helper,hasLumetri,largeFrame})=>{
   let png;
   delete window.TextEncoder;delete window.TextDecoder;
@@ -21,13 +22,22 @@ async function openNative(page,count=1,helper=false,hasLumetri=true,largeFrame=f
   const ppro={VideoFilterFactory:{createComponent:async matchName=>({matchName})},Project:{getActiveProject:async()=>({path:'/test/project.prproj',getActiveSequence:async()=>sequence,lockedAccess:fn=>fn(),executeTransaction:fn=>{fn({addAction:a=>a()});return true;}})},ClipProjectItem:{cast:x=>x},Exporter:{exportSequenceFrame:async()=>{window.frameCaptures=(window.frameCaptures||0)+1;return true;}}};
   const assetFiles=new Map(),assetFolder={getEntry:async name=>{if(['LUT Navigator','Color','assets'].includes(name))return assetFolder;if(!assetFiles.has(name))throw Error('missing');return assetFiles.get(name);},createFile:async name=>{let bytes;const f={write:async b=>{bytes=b;},read:async()=>bytes};assetFiles.set(name,f);return f;}};
   const uxp={shell:{openExternal:async url=>{window.openedProjectUrl=url;return '';}},entrypoints:{setup:definition=>{if(typeof definition.plugin.create!=='function')throw Error('Missing plugin create lifecycle');setTimeout(()=>{definition.plugin.create();const c=document.createElement('canvas');c.width=largeFrame?960:8;c.height=largeFrame?540:4;const context=c.getContext('2d');context.fillStyle='red';context.fillRect(0,0,c.width,c.height);png=Uint8Array.from(atob(c.toDataURL().split(',')[1]),x=>x.charCodeAt(0));definition.panels.navigator.show();},0);}},storage:{formats:{binary:'binary'},localFileSystem:{getEntryWithUrl:async()=>assetFolder,getTemporaryFolder:async()=>({nativePath:'/temp',getEntry:async()=>({read:async()=>png.buffer}),createFile:async()=>({nativePath:'/temp/frame.png',read:async()=>png.buffer,delete:async()=>{}})}),createPersistentToken:async entry=>entry.nativePath,getEntryForPersistentToken:async token=>token==='/test'?({name:'test',nativePath:'/test',isFolder:true,getEntries:async()=>files()}):files().find(file=>file.nativePath===token),getFolder:async()=>({name:'test',nativePath:'/test',isFolder:true,getEntries:async()=>files()}),getFileForOpening:async()=>files()}}};
-  window.require=name=>name==='uxp'?uxp:name==='os'?{homedir:()=>'/test-home'}:ppro;
+  window.require=name=>name==='uxp'?uxp:name==='os'?{homedir:()=>window.nativeHome}:ppro;
  },{count,helper,hasLumetri,largeFrame});
  await page.route('**/native-test',route=>route.fulfill({contentType:'text/html',body:readFileSyncHTML}));
  await page.route('**/index.js',async route=>route.fulfill({contentType:'text/javascript',body:await readFile('dist/index.js','utf8')}));
  await page.route('**/style.css',async route=>route.fulfill({contentType:'text/css',body:await readFile('dist/style.css','utf8')}));
  await page.goto('/native-test');return errors;
 }
+test('Windows profile loads the shared UXP bundle and applies both stages',async({page})=>{
+ const errors=await openNative(page,1,false,false,false,'C:\\Users\\色 Grader');
+ await expect(page.locator('#connection-title')).toHaveText('Connected to Premiere Pro');
+ await page.locator('#import').click();await expect(page.locator('.card')).toHaveCount(2);
+ await page.locator('.card:not([data-lut-id=""]) .choose').click();await expect(page.locator('#creative-selection')).toHaveText('My look');
+ await page.locator('[data-lut-role=technical]').click();await page.locator('.card:not([data-lut-id=""]) .choose').click();
+ await expect(page.locator('#technical-selection')).toHaveText('My look');expect(await page.evaluate(()=>window.appendedEffects)).toBe(1);expect(errors).toEqual([]);
+});
+
 test('UXP bundle captures a host frame, imports a LUT and guides native Browse',async({page})=>{
  const errors=await openNative(page);await expect(page.locator('#app-version')).toHaveText(`v${APP_VERSION}`);await expect(page.locator('#app-version')).toBeVisible();await expect(page.locator('#connection-title')).toHaveText('Connected to Premiere Pro');await expect(page.locator('#source-label')).toContainText('Current sequence frame');
  await expect(page.locator('#empty-folder')).toBeVisible();await page.locator('#empty-folder').click();await expect(page.locator('#empty-state')).toBeHidden();await page.locator('#import').click();await expect(page.locator('.card')).toHaveCount(2);await expect(page.locator('.choose img').last()).toHaveAttribute('src',/^data:image\/png;base64,/);

@@ -1,5 +1,21 @@
 import{test}from'node:test';import assert from'node:assert/strict';import{createHash}from'node:crypto';
-import{encodeColorAsset}from'../src/core/color-asset.js';import{parseCube,makeCube}from'../src/core/cube.js';
+import{encodeColorAsset,colorAssetBaseUrl,createColorAssetStore}from'../src/core/color-asset.js';import{parseCube,makeCube}from'../src/core/cube.js';
+test('asset library resolves Windows drives, Unicode profiles and existing Mac paths',()=>{
+ assert.equal(colorAssetBaseUrl('C:\\Users\\色 Grader'),'file:/C:/Users/色 Grader/AppData/Local');
+ assert.equal(colorAssetBaseUrl('D:/Profiles/Test Person/'),'file:/D:/Profiles/Test Person/AppData/Local');
+ assert.equal(colorAssetBaseUrl('\\\\server\\profiles\\Grader'),'file://server/profiles/Grader/AppData/Local');
+ assert.equal(colorAssetBaseUrl('/Users/Grader'),'file:/Users/Grader/Library/Application Support');
+ assert.throws(()=>colorAssetBaseUrl('relative/home'),/invalid home/);
+});
+
+test('Windows asset writes use the renderer library and preserve Mac asset IDs and labels',async()=>{
+ const lut=parseCube(makeCube('Windows',x=>x,2)),asset=encodeColorAsset(lut),folders=[],writes=new Map();let requested;
+ const folder={getEntry:async name=>{if(writes.has(name))return writes.get(name);throw Error('missing');},createFolder:async name=>{folders.push(name);return folder;},createFile:async name=>{const file={write:async data=>{file.data=data;},read:async()=>file.data};writes.set(name,file);return file;}};
+ const uxp={storage:{formats:{binary:'binary'},localFileSystem:{getEntryWithUrl:async url=>{requested=url;return folder;}}}};
+ assert.deepEqual(await createColorAssetStore(uxp,'C:\\Users\\色 Grader').put(lut,'暖かい'),asset.words);
+ assert.equal(requested,'file:/C:/Users/色 Grader/AppData/Local');assert.deepEqual(folders,['LUT Navigator','Color','assets']);
+ assert.deepEqual(new Uint8Array(writes.get(asset.id+'.lnclut').data),asset.bytes);assert.equal(writes.get(asset.id+'.name').data,'暖かい');
+});
 test('native assets are deterministic, little endian and content addressed',()=>{
  const lut=parseCube(makeCube('A',x=>x,2)),a=encodeColorAsset(lut),b=encodeColorAsset({...lut,title:'Renamed'});
  assert.equal(a.bytes.length,132);assert.equal(a.id,b.id);assert.equal(a.id,createHash('sha256').update(a.bytes).digest('hex').slice(0,32));

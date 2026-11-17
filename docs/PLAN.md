@@ -14,7 +14,7 @@ Current release: panel **0.5.2**, native effect **0.2.0**. The repository remain
 ## 🔜 Next
 
 - Verify a fresh second-Mac installation, downloaded-file Gatekeeper behavior, and project/asset transfer; add Developer ID signing and notarization.
-- Build and test the [Windows x64 port](WINDOWS_PORT.md).
+- Validate the new [Windows x64 build](WINDOWS_PORT.md) in disposable Premiere projects. SDK compilation, DLL loading, Premiere discovery, shared JS/browser and MSVC kernel/platform checks pass; rendered output, export and project persistence remain untested on Windows.
 - Measure Premiere preview latency and 4K CPU rendering; assess GPU rendering and grid virtualization.
 - Extend real-host coverage: linked-audio rendered output/save-reopen, rapid resizing, focus loss, cancellation, keyboard access and complex timelines.
 - Validate HDR, wide gamut, transparency and preview color management. Current RGB fixtures do not establish these.

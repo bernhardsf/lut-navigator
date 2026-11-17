@@ -14,7 +14,7 @@
     "check": "node --check src/app.js && node --check src/worker.js && node --check src/core/cube.js && node --check src/uxp/main.js && node --check src/adapters/premiere.js",
     "build": "node scripts/build.mjs",
     "dev:uxp": "node scripts/build.mjs --watch",
-    "package": "npm run build && python3 scripts/package.py",
+    "package": "npm run build && node scripts/package.mjs",
     "install:local": "npm run package && node scripts/install-local.mjs",
     "reload:local": "npm run package && node scripts/install-local.mjs --reload",
     "version": "node scripts/version.mjs",
@@ -24,13 +24,16 @@
     "package:helper": "node scripts/package-helper.mjs",
     "build:color": "node native/color/build.mjs",
     "test:color": "node scripts/native-color-test.mjs",
+    "test:color:plugin": "node scripts/native-plugin-test.mjs",
+    "package:windows": "npm run package && node scripts/package-windows.mjs",
     "install:color": "node scripts/install-color.mjs",
     "release:mac": "node scripts/release-mac.mjs"
   },
   "devDependencies": {
     "@adobe/spectrum-css-workflow-icons": "1.7.0",
     "@playwright/test": "^1.65.0",
-    "esbuild": "^0.28.2"
+    "esbuild": "^0.28.2",
+    "fflate": "0.8.3"
   },
   "dependencies": {
     "@noble/hashes": "1.8.0",

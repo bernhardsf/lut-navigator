@@ -4,7 +4,7 @@ The product is a Premiere Pro UXP extension. The browser prototype shares its la
 
 ## ⚡ Local loop
 
-Requires Node 22+, Python 3 and Google Chrome for browser tests.
+Requires Node 22+ with npm and Google Chrome for browser tests. Panel packaging uses Node on both platforms; Python 3 remains required for macOS release verification.
 
 ```sh
 npm ci
@@ -32,7 +32,7 @@ Pulling source does not install either plug-in. Keep local changes when resolvin
 ## 🎬 Premiere testing
 
 - `npm run install:local`: package and install the panel through Creative Cloud.
-- `npm run reload:local`: force panel reload without restarting Premiere; backs up/restores preferences and folder tokens under `.local/`.
+- `npm run reload:local` (macOS): force panel reload without restarting Premiere; backs up/restores preferences and folder tokens under `.local/`. On Windows, quit Premiere and use `install:local`; uninstall-based reload is intentionally unsupported because it removes preferences and folder permissions.
 - UXP Developer Tool: load `dist/manifest.json`; run `npm run dev:uxp` to watch builds.
 - Build/install the [native effect](../native/color/README.md) separately. Replacing it requires a Premiere restart.
 
@@ -54,6 +54,8 @@ Captured frames include existing effects. Use an ungraded or imported clean refe
 `npm run package` creates the panel CCX. With the native binary built, `node scripts/package-installer-mac.mjs` creates the installer DMG; `node scripts/test-installer-mac.mjs` checks its install flow with fixtures.
 
 For the complete build/publish script, see [releasing](RELEASING.md). See [validation](NATIVE_COLOR_VALIDATION.md) and [roadmap](PLAN.md) for remaining work.
+
+Windows x64 native builds use MSVC and Adobe's PiPL tool; see [Windows setup and validation](WINDOWS_PORT.md). macOS keeps its Apple silicon clang/Rez build and ZIP/DMG installers.
 
 ## 🔬 Why a custom effect?
 

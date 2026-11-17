@@ -27,6 +27,8 @@ The real installer also completed a same-version install on the build Mac. A fre
 
 ## 🔍 Reproduce and extend
 
+Windows x64 development checks on November 16: Adobe AE/Premiere 27.0 SDK compilation, actual DLL/PiPL/entry-point smoke test, 66 core tests, 26 Chrome/simulated-host tests and 4,096 native/JS samples passed (maximum error 1.79e-7). Windows hashing and Unicode asset reads passed. Panel/native installation completed and Premiere 27.0.0.88 recognized the effect in its plug-in loading log. No project was opened; this does **not** establish Windows rendered-output, export or save/reopen compatibility. See [Windows build](WINDOWS_PORT.md).
+
 Run `npm test`, `npm run test:browser`, `npm run test:color` and `node scripts/test-installer-mac.mjs`. For host checks, use a disposable project and compare exported frames before/after application, bypass, save/reopen and full restart. Check export separately; dropdown labels and parameter readback alone are insufficient.
 
 Private captures/logs remain ignored under `.local/regular-validation/` and `.local/native-color/`; no user projects or LUT packs are committed. Browser mocks do not replace Premiere testing.

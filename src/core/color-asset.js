@@ -9,11 +9,20 @@ export function encodeColorAsset(lut){
  const id=Array.from(sha256(bytes).slice(0,16),n=>n.toString(16).padStart(2,'0')).join('');
  return {id,bytes,words:id.match(/.{4}/g).map(s=>parseInt(s,16))};
 }
+export function colorAssetBaseUrl(home){
+ const path=home.replace(/\\/g,'/').replace(/\/$/,'');
+ // UXP uses file:/C:/... on Windows. Infer the host from homedir(), which
+ // also keeps this module independent of Node/UXP-specific globals.
+ if(/^[a-z]:\//i.test(path))return 'file:/'+path+'/AppData/Local';
+ if(path.startsWith('//'))return 'file:'+path+'/AppData/Local';
+ if(path.startsWith('/'))return 'file:'+path+'/Library/Application Support';
+ throw Error('Cannot locate the native LUT asset library: invalid home directory.');
+}
 export function createColorAssetStore(uxp,home){
  let root;
  async function folder(){
   if(root)return root;
-  let p=await uxp.storage.localFileSystem.getEntryWithUrl('file:'+home+'/Library/Application Support');
+  let p=await uxp.storage.localFileSystem.getEntryWithUrl(colorAssetBaseUrl(home));
   for(const name of ['LUT Navigator','Color','assets']){try{p=await p.getEntry(name);}catch{p=await p.createFolder(name);}}
   return root=p;
  }
