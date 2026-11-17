@@ -5,10 +5,11 @@ import {fileURLToPath} from 'node:url';
 import {resolve,join,basename} from 'node:path';
 import {tmpdir} from 'node:os';
 import {checkReleaseSource,checkReleaseAccount,checkUnusedRelease,RELEASE_REPO} from './lib/release-guards.mjs';
-const args=process.argv.slice(2),publish=args.includes('--publish');
-if(args.includes('--help')){console.log('npm run release:mac -- [--dry-run | --publish] [--notes path.md]\nDefault: dry-run. SDK paths: .local/release-config.json {aeSdk,premiereSdk} or AE_SDK_PATH/PREMIERE_SDK_PATH.');process.exit(0);}
+const args=process.argv.slice(2),publish=args.includes('--publish'),draftOnly=args.includes('--draft');
+if(args.includes('--help')){console.log('npm run release:mac -- [--dry-run | --publish] [--draft] [--notes path.md]\nDefault: dry-run. SDK paths: .local/release-config.json {aeSdk,premiereSdk} or AE_SDK_PATH/PREMIERE_SDK_PATH.');process.exit(0);}
 let notesPath;
-for(let i=0;i<args.length;i++){if(args[i]==='--notes'){notesPath=args[++i];if(!notesPath)throw Error('--notes needs a file');}else if(!['--publish','--dry-run'].includes(args[i]))throw Error('Unknown argument: '+args[i]);}
+for(let i=0;i<args.length;i++){if(args[i]==='--notes'){notesPath=args[++i];if(!notesPath)throw Error('--notes needs a file');}else if(!['--publish','--dry-run','--draft'].includes(args[i]))throw Error('Unknown argument: '+args[i]);}
+if(draftOnly&&!publish)throw Error('--draft requires --publish.');
 if(publish&&args.includes('--dry-run'))throw Error('Choose --dry-run or --publish.');
 if(process.platform!=='darwin'||process.arch!=='arm64')throw Error('Release builds currently require Apple silicon macOS.');
 process.chdir(fileURLToPath(new URL('..',import.meta.url)));
@@ -69,6 +70,7 @@ if(!draft?.draft||draft.target_commitish!==head)throw Error('Unexpected draft re
 const expected=new Map([zip,dmg,checksums].map(p=>[basename(p),p]));if(draft.assets.length!==expected.size)throw Error('Draft assets differ; inspect the unpublished draft.');
 for(const asset of draft.assets){const file=expected.get(asset.name);if(!file)throw Error('Unexpected uploaded asset');const data=execFileSync('gh',['api',`repos/${RELEASE_REPO}/releases/assets/${asset.id}`,'-H','Accept: application/octet-stream'],{env,maxBuffer:64*1024*1024});if(hash(data)!==hash(await readFile(file)))throw Error('Uploaded checksum mismatch; draft left unpublished.');}
 accountCheck();await sourceCheck();
+if(draftOnly){console.log('Verified macOS assets in unpublished draft: '+draft.html_url+'\nBuild/upload Windows from this same commit before publishing.');process.exit(0);}
 execFileSync('gh',['api','--method','PATCH',`repos/${RELEASE_REPO}/releases/${draft.id}`,'--input','-'],{env,input:JSON.stringify({draft:false,prerelease:false,make_latest:'true'}),stdio:['pipe','ignore','inherit']});
 const published=api('repos/'+RELEASE_REPO+'/releases/latest'),ref=api('repos/'+RELEASE_REPO+'/git/ref/tags/'+tag);
 if(published.tag_name!==tag||published.draft||published.prerelease||ref.object.sha!==head)throw Error('Publication verification failed. Inspect the release before retrying.');

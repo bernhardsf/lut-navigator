@@ -1,24 +1,24 @@
 # 📦 Install on another Mac
 
-**Panel 0.5.2 · native effect 0.2.0.** Requires Apple silicon, Creative Cloud and Premiere Pro 26+; tested with 26.5.2. Downloads are private, so sign into GitHub with access. No Node.js or Adobe SDKs are needed.
+**Panel 0.5.6 · native effect 0.2.0.** Requires Apple silicon, Creative Cloud and Premiere Pro 26+; tested with 26.5.2. Downloads are private, so sign into GitHub with access. No Node.js or Adobe SDKs are needed.
 
 ## 🍎 Guided installer
 
-1. Download the installer DMG from [v0.5.2](https://github.com/bernhardsf/lut-navigator/releases/tag/v0.5.2).
+1. Download the installer DMG from [v0.5.6](https://github.com/bernhardsf/lut-navigator/releases/tag/v0.5.6).
 2. Save your work and quit Premiere.
 3. Mount the DMG, open **Install LUT Navigator.app**, then click **Install**.
-4. Start Premiere → **Window → UXP Plugins → LUT Navigator (Development)**. Confirm **v0.5.2**.
+4. Start Premiere → **Window → UXP Plugins → LUT Navigator (Development)**. Confirm **v0.5.6**.
 
 Installation is per user and needs no administrator password. Existing same-version panels are retained; previous native effects are backed up in `~/Library/Application Support/LUT Navigator/Installer Backups/`.
 
-The installer is **unnotarized**. A local same-version install passed; a fresh second-Mac download/Gatekeeper flow remains unverified. If blocked, report the exact message rather than disabling macOS security.
+The installer is **unnotarized**. A local v0.5.2 same-version install passed; a fresh second-Mac download/Gatekeeper flow remains unverified. If blocked, report the exact message rather than disabling macOS security.
 
 ## 🧰 Manual ZIP alternative
 
-Download and extract `LUT-Navigator-0.5.2-macOS-arm64.zip` from the same release. Quit Premiere, open its `.ccx` in Creative Cloud, then copy the native effect:
+Download and extract `LUT-Navigator-0.5.6-macOS-arm64.zip` from the same release. Quit Premiere, open its `.ccx` in Creative Cloud, then copy the native effect:
 
 ```sh
-cd ~/Downloads/LUT-Navigator-0.5.2-macOS-arm64
+cd ~/Downloads/LUT-Navigator-0.5.6-macOS-arm64
 mkdir -p "$HOME/Library/Application Support/Adobe/Common/Plug-ins/7.0/MediaCore"
 ditto LUTNavigatorColor.plugin "$HOME/Library/Application Support/Adobe/Common/Plug-ins/7.0/MediaCore/LUTNavigatorColor.plugin"
 ```
@@ -27,7 +27,7 @@ Restart Premiere and confirm the panel version. Closing only the panel may leave
 
 ## 🎬 First test
 
-In a test project, select one video clip; linked audio may stay selected. Add a LUT folder and click a thumbnail. The panel adds **LUT Navigator Color** if needed. Creative intensity updates after a half-second pause or on release. Hold ↔ to bypass Navigator LUTs; release restores them.
+In a test project, select one video clip; linked audio may stay selected. Add a LUT folder and click a thumbnail. The panel adds **LUT Navigator Color** if needed. Creative intensity updates about every 100 ms during dragging or immediately on release. Hold ↔ to bypass Navigator LUTs; release restores them.
 
 ## 🚚 Moving graded projects
 

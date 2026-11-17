@@ -1,45 +1,40 @@
 # 🚀 Releasing
 
-Run from the personal `bernhardsf/lut-navigator` checkout on Apple silicon macOS. No agent is required.
+Build both platforms from the **same clean `main` commit and version**. Use the personal `bernhardsf` account and author/committer identity from [AGENTS.md](../AGENTS.md). Repository visibility stays private.
 
 ## 🔧 Setup
 
-Install Node 22+, Python 3, GitHub CLI, Google Chrome and Xcode Command Line Tools. Authenticate `gh` as **bernhardsf**; the script scopes authentication without switching the global account.
+Both machines need Node 22+, GitHub CLI, Chrome and Adobe's separately downloaded After Effects/Premiere C++ SDKs. macOS also needs Xcode tools/Python 3; Windows needs Visual Studio C++ tools and the Windows SDK.
 
-Download Adobe's After Effects and Premiere C++ SDKs separately. Add ignored `.local/release-config.json`:
+Set `AE_SDK_PATH`/`PREMIERE_SDK_PATH`, or create ignored `.local/release-config.json` on each machine:
 
 ```json
-{
-  "aeSdk": "/path/to/AfterEffectsSDK",
-  "premiereSdk": "/path/to/Premiere Pro C++ SDK"
-}
+{"aeSdk":"/path/to/AfterEffectsSDK","premiereSdk":"/path/to/PremiereSDK"}
 ```
 
-Both roots must contain `Examples/Headers`. Alternatively use `AE_SDK_PATH` and `PREMIERE_SDK_PATH`.
+Windows requires the AE SDK's `Examples/Resources/PiPLtool.exe`.
 
-## 📦 Build and publish
+## 📦 Combined release
 
-1. Bump SemVer with `npm version patch --no-git-tag-version` (or `minor`), update version references and commit on `main`. Author and committer: `Bernhard Schmidt <1858271+bernhardsf@users.noreply.github.com>`.
-2. From a clean checkout, run:
-
-   ```sh
-   npm run release:mac -- --dry-run
-   ```
-
-3. Review `builds/` and `.local/releases/v<version>.md`, then run:
+1. Bump numeric SemVer, update docs, and commit on `main`. Use patch for fixes, minor for features/incompatible 0.x changes. Never reuse a published version.
+2. On macOS, build, test and upload an **unpublished draft**:
 
    ```sh
-   npm run release:mac -- --publish
+   npm run release:mac -- --publish --draft --notes .local/releases/notes.md
    ```
 
-Add `--notes path/to/notes.md` to supply custom notes; keep them committed or under `.local/`. Default notes summarize commits since the previous regular release.
+   Without `--notes`, notes are generated. `--dry-run` builds/verifies without publishing or installing.
+3. Pull that exact commit on Windows, then run:
 
-`package.json` drives the displayed version, manifest, diagnostics and CCX name. Use patch for fixes; minor for features and incompatible 0.x changes. Version 1.0.0 will mark the first stable release. Never reuse a published version; the current development plug-in ID stays unchanged.
+   ```sh
+   npm run release:windows -- --upload-draft
+   ```
 
-## ✅ What the script does
+   This rebuilds/tests the native DLL and panel, verifies the ZIP, and uploads only to a matching draft. Omit the flag to build locally. Existing assets are never overwritten.
+4. Verify both platform ZIPs, the macOS DMG and their SHA-256 files in the draft. Confirm source/version identity and recorded host results, then publish that single release.
 
-Checks account, private destination, commit identity and versions; installs locked dependencies; runs core, browser, native and installer tests; rebuilds the effect, CCX, ZIP and DMG; verifies payloads, signatures and checksums.
+Both scripts download uploaded assets to verify checksums. Windows uploads never publish the draft. For a macOS-only release, omit `--draft` from the Mac publish command.
 
-Publish mode pushes `main`, creates a draft, uploads/downloads and verifies every asset, then publishes the release. Existing tags/releases are rejected. Failed upload verification leaves the draft unpublished for inspection.
+## ✅ Validation limits
 
-Dry-run builds locally and reads GitHub without publishing or installing. Live Premiere and fresh-Mac tests remain separate. Artifacts are ad-hoc signed and **unnotarized**; Windows/Intel builds are not included. Repository visibility is unchanged.
+Scripts run automated core, browser and native checks; macOS also tests its installer, Windows loads the built DLL. These checks do not run Premiere. Record real-host results separately. macOS packages remain ad-hoc signed/unnotarized; Windows binaries are unsigned. Failed verification leaves the draft unpublished for inspection.

@@ -1,6 +1,6 @@
 # 🪟 Windows build
 
-One shared codebase, with platform-specific native build and installation paths. Windows support is **in development**, based on panel 0.5.2/native effect 0.2.0. Published downloads remain macOS-only.
+One shared codebase, with platform-specific native build and installation paths. Combined release **v0.5.6** uses panel 0.5.6/native effect 0.2.0. Controlled host results below were recorded on the Windows development branch.
 
 ## 🔧 Setup
 
@@ -19,9 +19,13 @@ npm run test:color:plugin -- 'C:\SDKs\AfterEffectsSDK'
 npm run package:windows
 ```
 
-SDK paths may also be set through `AE_SDK_PATH` and `PREMIERE_SDK_PATH`. The native build discovers the VS x64 developer environment automatically. Output: `.local/native-color/LUTNavigatorColor.aex`, the panel CCX, and `builds/LUT-Navigator-0.5.5-Windows-x64-dev.zip` with checksums and installation instructions. Panel packaging no longer requires Python.
+SDK paths may also be set through `AE_SDK_PATH` and `PREMIERE_SDK_PATH`. The native build discovers the VS x64 developer environment automatically. Output: `.local/native-color/LUTNavigatorColor.aex`, the panel CCX, and `builds/LUT-Navigator-0.5.6-Windows-x64-dev.zip` with checksums and installation instructions. Panel packaging no longer requires Python.
 
 ## 📦 Install and transfer
+
+Download `LUT-Navigator-0.5.6-Windows-x64.zip` from [v0.5.6](https://github.com/bernhardsf/lut-navigator/releases/tag/v0.5.6). Quit Premiere, extract the ZIP, copy `LUTNavigatorColor.aex` to `%ProgramFiles%\Adobe\Common\Plug-ins\7.0\MediaCore` (administrator access; back up an existing file), and open the CCX with Creative Cloud. Restart Premiere and confirm v0.5.6. The native binary is unsigned. No Node.js or SDKs are needed to install the prebuilt package.
+
+For source builds:
 
 Save work and quit Premiere. Run `npm run install:local` for Adobe's Windows UPIA installer, and `npm run install:color` for the native effect. MediaCore installation normally requires an administrator terminal. Existing native binaries are backed up under `.local/native-color`. Windows `reload:local` is unsupported: restart Premiere without uninstalling, which would erase preferences and folder permissions.
 

@@ -22,4 +22,4 @@ Preparing combined release **0.5.6**, native effect **0.2.0**, for Apple silicon
 
 ## ⚠️ Current limits
 
-Published downloads target Apple silicon. A Windows x64 development build has controlled Premiere validation; Intel Macs remain unverified. Supports 3D `.cube` sizes 2–65, not 1D/shaper or `.look`. CPU rendering; no broad production-performance claim. Captures include existing effects. Projects require the external LUT asset library. Multi-video selection/batch application is unsupported.
+Release targets are Apple silicon and Windows x64; Intel Macs remain unsupported. Windows has controlled Premiere validation; macOS regression of the new selection-restoration behavior is pending. Supports 3D `.cube` sizes 2–65, not 1D/shaper or `.look`. CPU rendering; no broad production-performance claim. Captures include existing effects. Projects require the external LUT asset library. Multi-video selection/batch application is unsupported.
