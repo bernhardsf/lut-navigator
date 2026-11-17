@@ -4,6 +4,10 @@
 
 A Premiere Pro extension for browsing `.cube` LUTs and applying them with the independent **LUT Navigator Color** effect.
 
+![LUT Navigator showing eight preview tiles, a selected Creative LUT at 75% intensity, favorites, and Technical/Creative controls](assets/lut-navigator-preview.png)
+
+*Browser demo with generated sample imagery and LUTs.*
+
 - Search multiple folders/subfolders, favorites, recent selections and tags.
 - Combine one Technical LUT with one Creative LUT; adjust Creative intensity.
 - Lock a reference frame, resize previews and render visible cards or the whole collection.
