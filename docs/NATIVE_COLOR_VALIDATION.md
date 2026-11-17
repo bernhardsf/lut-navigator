@@ -25,6 +25,12 @@ Coverage includes selection guards, unchanged thumbnails, intensity debounce/can
 
 The real installer also completed a same-version install on the build Mac. A fresh second-Mac installation and downloaded-file Gatekeeper flow remain untested.
 
+## 🎛 v0.5.3 intensity update
+
+November 16: 64 core/adapter and 26 browser/simulated-host tests pass. The panel now sends the latest intensity every 100 ms during continuous dragging, flushes on release, skips duplicate writes, and keeps only the latest pending value during slow host calls. Stage changes cancel pending updates; unrelated thumbnails stay unchanged.
+
+These timing checks use simulated Premiere APIs. The earlier real-host 500 ms test remains historical evidence; the new cadence still needs hands-on Premiere verification. Native effect v0.2.0 is unchanged.
+
 ## 🔍 Reproduce and extend
 
 Run `npm test`, `npm run test:browser`, `npm run test:color` and `node scripts/test-installer-mac.mjs`. For host checks, use a disposable project and compare exported frames before/after application, bypass, save/reopen and full restart. Check export separately; dropdown labels and parameter readback alone are insufficient.

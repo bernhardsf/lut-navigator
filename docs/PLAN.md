@@ -1,13 +1,13 @@
 # 🗺 Roadmap
 
-Current release: panel **0.5.2**, native effect **0.2.0**. The repository remains private. See [validation](NATIVE_COLOR_VALIDATION.md) for evidence and test boundaries.
+Current release: panel **0.5.2**, native effect **0.2.0**. Development panel **0.5.3** adds live 100 ms intensity updates; real-host timing remains unmeasured. The repository remains private. See [validation](NATIVE_COLOR_VALIDATION.md) for evidence and test boundaries.
 
 ## ✅ Implemented
 
 - Shared compact browser/UXP panel; English, Japanese, Spanish and German.
 - Recursive multi-folder imports, remembered access, search, favorites, recents and tags.
 - Separate Technical/Creative stages applied through our native effect; one video clip with linked audio accepted.
-- Creative intensity after a 500 ms pause, timeline-only hold-original, and stable thumbnails on selection.
+- Creative intensity every 100 ms during dragging, timeline-only hold-original, and stable thumbnails on selection.
 - Size-aware, visible-first previews, nearby-row preloading, optional render-all and bounded caches.
 - Apple silicon ZIP/DMG packaging and scripted GitHub releases.
 

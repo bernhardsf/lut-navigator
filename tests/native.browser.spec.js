@@ -17,7 +17,7 @@ async function openNative(page,count=1,helper=false,hasLumetri=true,largeFrame=f
   const matches=['AE.ADBE Opacity','AE.ADBE Motion',...(hasLumetri?['AE.ADBE Lumetri']:[])];window.nativeEffects=matches;window.appendedEffects=0;
   const clip={getName:async()=> 'Test clip',getTrackIndex:async()=>0,getStartTime:async()=>({ticks:'0'}),getEndTime:async()=>({ticks:'100'}),getProjectItem:async()=>({getMediaFilePath:async()=>'/test/reference.png'}),getComponentChain:async()=>({getComponentCount:async()=>matches.length,createAppendComponentAction:component=>()=>{matches.push(component.matchName);window.appendedEffects++;},getComponentAtIndex:async i=>({getMatchName:async()=>matches[i],getParamCount:()=>params.length,getParam:j=>params[j]})})};
   const audio={getComponentChain:async()=>({getComponentCount:async()=>1,getComponentAtIndex:async()=>({getMatchName:async()=>'AE.ADBE Volume'})})};
-  window.videoSelectionCount=1;sequence.getSelection=async()=>({getTrackItems:async()=>[...Array(window.videoSelectionCount).fill(clip),audio]});
+  window.videoSelectionCount=1;sequence.getSelection=async()=>{if(window.selectionReadGate)await window.selectionReadGate;return {getTrackItems:async()=>[...Array(window.videoSelectionCount).fill(clip),audio]};};
   const ppro={VideoFilterFactory:{createComponent:async matchName=>({matchName})},Project:{getActiveProject:async()=>({path:'/test/project.prproj',getActiveSequence:async()=>sequence,lockedAccess:fn=>fn(),executeTransaction:fn=>{fn({addAction:a=>a()});return true;}})},ClipProjectItem:{cast:x=>x},Exporter:{exportSequenceFrame:async()=>{window.frameCaptures=(window.frameCaptures||0)+1;return true;}}};
   const assetFiles=new Map(),assetFolder={getEntry:async name=>{if(['LUT Navigator','Color','assets'].includes(name))return assetFolder;if(!assetFiles.has(name))throw Error('missing');return assetFiles.get(name);},createFile:async name=>{let bytes;const f={write:async b=>{bytes=b;},read:async()=>bytes};assetFiles.set(name,f);return f;}};
   const uxp={shell:{openExternal:async url=>{window.openedProjectUrl=url;return '';}},entrypoints:{setup:definition=>{if(typeof definition.plugin.create!=='function')throw Error('Missing plugin create lifecycle');setTimeout(()=>{definition.plugin.create();const c=document.createElement('canvas');c.width=largeFrame?960:8;c.height=largeFrame?540:4;const context=c.getContext('2d');context.fillStyle='red';context.fillRect(0,0,c.width,c.height);png=Uint8Array.from(atob(c.toDataURL().split(',')[1]),x=>x.charCodeAt(0));definition.panels.navigator.show();},0);}},storage:{formats:{binary:'binary'},localFileSystem:{getEntryWithUrl:async()=>assetFolder,getTemporaryFolder:async()=>({nativePath:'/temp',getEntry:async()=>({read:async()=>png.buffer}),createFile:async()=>({nativePath:'/temp/frame.png',read:async()=>png.buffer,delete:async()=>{}})}),createPersistentToken:async entry=>entry.nativePath,getEntryForPersistentToken:async token=>token==='/test'?({name:'test',nativePath:'/test',isFolder:true,getEntries:async()=>files()}):files().find(file=>file.nativePath===token),getFolder:async()=>({name:'test',nativePath:'/test',isFolder:true,getEntries:async()=>files()}),getFileForOpening:async()=>files()}}};
@@ -145,17 +145,39 @@ test('native thumbnail resolution follows the size slider without recapturing or
  expect(await page.evaluate(()=>window.firstImage===document.querySelector('.choose img')&&window.frameCaptures===window.initialCaptures)).toBe(true);expect(errors).toEqual([]);
 });
 
-test('native intensity reaches Premiere after a 500ms drag pause without waiting for release',async({page})=>{
- await openNative(page,2);await page.locator('#import').click();await page.locator('.choose').nth(1).click();await expect(page.locator('#status')).toContainText('Creative:');
+test('native intensity updates during continuous dragging every 100ms and flushes on release',async({page})=>{
+ const errors=await openNative(page,2);await page.locator('#import').click();await page.locator('.choose').nth(1).click();await expect(page.locator('#status')).toContainText('Creative:');
  await page.clock.install();await page.evaluate(()=>{window.intensityWrites=[];window.unchangedOriginal=document.querySelector('.choose img').src;});
  const slider=page.locator('.card-strength sp-slider');
  const move=n=>slider.evaluate((el,n)=>{el.value=n;el.dispatchEvent(new Event('input'));},n);
- await move(20);await page.clock.runFor(300);await move(45);await page.clock.runFor(499);expect(await page.evaluate(()=>window.intensityWrites)).toEqual([]);
- await page.clock.runFor(1);await expect.poll(()=>page.evaluate(()=>window.nativeIntensity)).toBe(45);
- expect(await page.evaluate(()=>window.intensityWrites)).toEqual([45]);
- await slider.evaluate(el=>el.dispatchEvent(new Event('change')));expect(await page.evaluate(()=>window.intensityWrites)).toEqual([45]);
+ await move(20);await page.clock.runFor(40);await move(35);await page.clock.runFor(40);await move(45);await page.clock.runFor(19);
+ expect(await page.evaluate(()=>window.intensityWrites)).toEqual([]);
+ await page.clock.runFor(1);await expect.poll(()=>page.evaluate(()=>window.intensityWrites)).toEqual([45]);
+ await move(50);await page.clock.runFor(50);await move(60);await page.clock.runFor(50);
+ await expect.poll(()=>page.evaluate(()=>window.intensityWrites)).toEqual([45,60]);
+ await move(75);await page.clock.runFor(10);await slider.evaluate(el=>el.dispatchEvent(new Event('change')));
+ await expect.poll(()=>page.evaluate(()=>window.intensityWrites)).toEqual([45,60,75]);
+ await slider.evaluate(el=>el.dispatchEvent(new Event('change')));await page.clock.runFor(150);
+ expect(await page.evaluate(()=>window.intensityWrites)).toEqual([45,60,75]);
  expect(await page.evaluate(()=>document.querySelector('.choose img').src===window.unchangedOriginal)).toBe(true);
- await move(10);await page.locator('[data-lut-role=technical]').click();await page.clock.runFor(600);expect(await page.evaluate(()=>window.intensityWrites)).toEqual([45]);
+ await move(10);await page.locator('[data-lut-role=technical]').click();await page.clock.runFor(150);
+ expect(await page.evaluate(()=>window.intensityWrites)).toEqual([45,60,75]);expect(errors).toEqual([]);
+});
+
+test('slow native intensity writes coalesce dragging and release into the latest value',async({page})=>{
+ const errors=await openNative(page,2);await page.locator('#import').click();await page.locator('.choose').nth(1).click();await expect(page.locator('#status')).toContainText('Creative:');
+ await page.clock.install();await page.evaluate(()=>{window.intensityWrites=[];window.selectionReadGate=new Promise(resolve=>window.releaseSelectionRead=resolve);});
+ const slider=page.locator('.card-strength sp-slider');
+ const move=n=>slider.evaluate((el,n)=>{el.value=n;el.dispatchEvent(new Event('input'));},n);
+ await move(20);await page.clock.runFor(100); // First host call is still waiting.
+ await move(40);await page.clock.runFor(100);
+ await move(60);await page.clock.runFor(100);
+ await move(75);await slider.evaluate(el=>el.dispatchEvent(new Event('change')));
+ expect(await page.evaluate(()=>window.intensityWrites)).toEqual([]);
+ await page.evaluate(()=>{window.selectionReadGate=null;window.releaseSelectionRead();});
+ await expect.poll(()=>page.evaluate(()=>window.intensityWrites)).toEqual([20,75]);
+ await page.clock.runFor(200);expect(await page.evaluate(()=>window.intensityWrites)).toEqual([20,75]);
+ await expect(page.locator('#status')).toHaveText('Creative intensity: 75%');expect(errors).toEqual([]);
 });
 
 test('linked audio applies successfully; failed video selections never become selected LUTs',async({page})=>{

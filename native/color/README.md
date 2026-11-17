@@ -6,7 +6,7 @@ Independent native CPU effect, currently **v0.2.0**, for Apple silicon Premiere.
 
 Technical/Creative LUT names are **read-only**; choose LUTs in the panel. Creative intensity and Bypass LUTs are editable in Effect Controls. Reapply older LUTs once to add name metadata; missing names show an abbreviated asset ID. Identical LUT data shares one asset and its latest supplied name.
 
-The panel applies intensity after a 500 ms pause or immediately on release. Hold-original temporarily bypasses both stages and restores the prior value on release/cancellation, leaving other effects and thumbnails unchanged. Restore targets the original effect even if selection changes.
+Panel v0.5.3 sends intensity updates about every 100 ms during dragging, with an immediate final update on release. Slow host calls are serialized and keep only the latest pending value. Hold-original temporarily bypasses both stages and restores the prior value on release/cancellation, leaving other effects and thumbnails unchanged. Restore targets the original effect even if selection changes.
 
 Bypass changes are undoable: undoing a restore can re-enable bypass. If the panel/host crashes during a hold, uncheck **Bypass LUTs** manually. Release before saving/exporting.
 

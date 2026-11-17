@@ -58,9 +58,9 @@ function syncIntensity(){
  if(role!=='creative'||!selected)return;
  const item=selected,card=Array.from($('grid').children).find(x=>x.dataset.lutId===item.path);if(!card)return;
  const control=document.createElement('div');control.className='card-strength';const label=document.createElement('span');message(label,'Intensity');
- const slider=document.createElement('sp-slider');slider.min=0;slider.max=100;slider.step=1;slider.value=Math.round(item.strength*100);slider.setAttribute('aria-label',t('Creative intensity'));slider.title=t(nativeColor&&confirmedCreative?.path===item.path?'Updates Premiere after a 0.5-second pause; release to apply immediately.':'Apply this Creative LUT to the selected clip before changing its intensity.');
+ const slider=document.createElement('sp-slider');slider.min=0;slider.max=100;slider.step=1;slider.value=Math.round(item.strength*100);slider.setAttribute('aria-label',t('Creative intensity'));slider.title=t(nativeColor&&confirmedCreative?.path===item.path?'Updates Premiere every 100 ms while dragging; release to apply immediately.':'Apply this Creative LUT to the selected clip before changing its intensity.');
  const value=document.createElement('span');value.className='intensity-value';value.textContent=slider.value+'%';
- let previewTimer,hostTimer,pending=null,ready=false,running=false,closed=false;
+ let previewTimer,hostTimer=null,pending=null,ready=false,running=false,closed=false;
  const confirmation=confirmedCreative;let lastApplied=confirmation?.percent;
  cancelIntensity=()=>{closed=true;pending=null;clearTimeout(previewTimer);clearTimeout(hostTimer);};
  const current=()=>!closed&&slider.isConnected&&selected===item&&role==='creative'&&confirmedCreative===confirmation;
@@ -79,8 +79,11 @@ function syncIntensity(){
   const percent=Math.max(0,Math.min(100,Math.round(Number(slider.value))));if(!Number.isFinite(percent))return;
   item.strength=percent/100;value.textContent=percent+'%';persist(item);
   clearTimeout(previewTimer);previewTimer=setTimeout(()=>{if(current())renderSelected(item);},40);
-  pending=percent;ready=false;clearTimeout(hostTimer);
-  if(immediate){ready=true;void applyPending();}else hostTimer=setTimeout(()=>{ready=true;void applyPending();},500);
+  pending=percent;
+  // Keep the current 100 ms window while dragging: newer input replaces the value,
+  // not the deadline. Slow host writes stay serialized and drain only the latest value.
+  if(immediate){clearTimeout(hostTimer);hostTimer=null;ready=true;void applyPending();}
+  else if(hostTimer===null&&!ready)hostTimer=setTimeout(()=>{hostTimer=null;ready=true;void applyPending();},100);
  }
  slider.addEventListener('input',()=>update(false));
  slider.addEventListener('change',()=>update(true));
