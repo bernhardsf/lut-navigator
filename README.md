@@ -34,7 +34,7 @@ npm run package       # Panel CCX; native effect built separately
 
 ## ⚠️ Limits
 
-3D `.cube` sizes 2–65 only. CPU rendering; Windows/Intel, HDR/wide gamut and broad production performance remain unverified. Windows build support is in development; the published downloads remain macOS-only. Captured previews include existing effects. Saved projects require the native effect **and external LUT asset library** on every rendering computer.
+3D `.cube` sizes 2–65 only. CPU rendering; HDR/wide gamut, Intel Macs and broad production performance remain unverified. The Windows x64 development build passes controlled Premiere 27.0.0.88 output/export/persistence checks; published downloads remain macOS-only. Captured previews include existing effects. Saved projects require the native effect **and external LUT asset library** on every rendering computer. After reopening, native grades persist but panel selection indicators need reapplication to reflect them.
 
 Rendered output, intensity, bypass, save/reopen and export passed controlled Premiere tests. The linked-audio fix has automated coverage and owner feedback, not a dedicated rendered-frame round trip. [Validation](docs/NATIVE_COLOR_VALIDATION.md) · [Roadmap](docs/PLAN.md) · [Windows port](docs/WINDOWS_PORT.md)
 

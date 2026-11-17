@@ -1,8 +1,8 @@
 # ✅ Validation
 
-Updated November 16, 2026. Panel **0.5.2**, native effect **0.2.0**. Host evidence below comes from disposable 384×256 RGB fixtures in regular Premiere **26.5.2 on Apple silicon**; it does not establish broad production compatibility.
+Updated November 16, 2026. Panel **0.5.2**, native effect **0.2.0**. Host evidence comes from disposable 384×256 RGB fixtures in regular Premiere **26.5.2 on Apple silicon** and **27.0.0.88 on Windows x64**; it does not establish broad production compatibility.
 
-## 🎬 Actual Premiere results
+## 🎬 macOS Premiere results
 
 | Workflow | Observed result |
 | --- | --- |
@@ -25,9 +25,27 @@ Coverage includes selection guards, unchanged thumbnails, intensity debounce/can
 
 The real installer also completed a same-version install on the build Mac. A fresh second-Mac installation and downloaded-file Gatekeeper flow remain untested.
 
+## 🪟 Windows Premiere results
+
+Tested on this PC using generated PNG/LUT fixtures in `.local/windows-validation/`; no existing user project was opened. Both installed components loaded in Premiere 27.0.0.88.
+
+| Workflow | Observed result |
+| --- | --- |
+| Native apply and both stages | Panel added one effect; Creative inversion changed Program Monitor pixels. Technical identity retained Creative; both native LUT names persisted. |
+| Full intensity and 49% panel slider | Exported BMP RGB values matched the expected transforms exactly: 294,912 values per frame, zero differences. |
+| Native bypass, undo/redo and restoration | Bypassed exports matched the baseline exactly; undo restored the 49% grade, redo restored the baseline. Releasing a quick Hold-original click reported successful restoration; sustained-hold pixels were not captured. |
+| Clear Creative | Export matched the baseline exactly while Technical identity remained in the effect. Reapplying Creative reused the same effect. |
+| Save/reopen and full Premiere restart | Both exported frames matched the prior 49% grade exactly, with zero changed values. |
+| H.264 video export | Five seconds at 384×256/29.97 fps exported successfully. Reimported Source Monitor frame differed from the lossless 49% reference by mean 0.4105/max 3 on an 8-bit RGB scale. |
+| Windows paths and references | Imported the folder `LUT fixtures 色`; access and both LUTs survived restart. Clean reference PNG import succeeded. |
+
+Panel stage selection indicators are session-local: after a full restart they showed None until a LUT was reapplied, although native names/parameters and the rendered grade persisted. Captured previews include timeline effects; a clean imported reference avoids grading the already-graded capture twice.
+
+Still pending on Windows: linked-audio rendered round trip, Mac project/asset transfer, missing/corrupt asset host errors, sustained hold-original pixel capture, HDR/wide gamut/alpha and 4K performance. The final open disposable project shows Creative at 100%; the tested 49% persistence snapshot is retained separately under `.local/windows-validation/`.
+
 ## 🔍 Reproduce and extend
 
-Windows x64 development checks on November 16: Adobe AE/Premiere 27.0 SDK compilation, actual DLL/PiPL/entry-point smoke test, 66 core tests, 26 Chrome/simulated-host tests and 4,096 native/JS samples passed (maximum error 1.79e-7). Windows hashing and Unicode asset reads passed. Panel/native installation completed and Premiere 27.0.0.88 recognized the effect in its plug-in loading log. No project was opened; this does **not** establish Windows rendered-output, export or save/reopen compatibility. See [Windows build](WINDOWS_PORT.md).
+Windows x64 development checks: Adobe AE/Premiere 27.0 SDK compilation, actual DLL/PiPL/entry-point smoke test, 66 core tests, 26 Chrome/simulated-host tests and 4,096 native/JS samples passed (maximum error 1.79e-7). Windows hashing and Unicode asset reads passed. See [Windows build](WINDOWS_PORT.md) for setup and the controlled host results above for the tested scope.
 
 Run `npm test`, `npm run test:browser`, `npm run test:color` and `node scripts/test-installer-mac.mjs`. For host checks, use a disposable project and compare exported frames before/after application, bypass, save/reopen and full restart. Check export separately; dropdown labels and parameter readback alone are insufficient.
 

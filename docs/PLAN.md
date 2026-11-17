@@ -14,7 +14,7 @@ Current release: panel **0.5.2**, native effect **0.2.0**. The repository remain
 ## 🔜 Next
 
 - Verify a fresh second-Mac installation, downloaded-file Gatekeeper behavior, and project/asset transfer; add Developer ID signing and notarization.
-- Validate the new [Windows x64 build](WINDOWS_PORT.md) in disposable Premiere projects. SDK compilation, DLL loading, Premiere discovery, shared JS/browser and MSVC kernel/platform checks pass; rendered output, export and project persistence remain untested on Windows.
+- Extend the [Windows x64 build](WINDOWS_PORT.md) beyond its controlled RGB fixture checks: linked audio, Mac project/asset transfer, missing/corrupt asset host errors and sustained hold-original capture. Rendered output, intensity, bypass undo/redo, stage clearing, export, save/reopen and full restart now pass in Premiere 27.0.0.88. Restore panel selection indicators from the active effect after reopening; currently only the native grade/names persist.
 - Measure Premiere preview latency and 4K CPU rendering; assess GPU rendering and grid virtualization.
 - Extend real-host coverage: linked-audio rendered output/save-reopen, rapid resizing, focus loss, cancellation, keyboard access and complex timelines.
 - Validate HDR, wide gamut, transparency and preview color management. Current RGB fixtures do not establish these.

@@ -1,6 +1,6 @@
 # 🎨 LUT Navigator Color
 
-Independent native CPU effect, currently **v0.2.0**, validated in Apple silicon Premiere. The Windows x64 effect builds with Adobe 27.0 SDKs and is recognized by Premiere 27.0, but Windows rendered output and project persistence remain unvalidated. The panel creates/reuses one effect and writes its parameters directly. Technical runs before Creative; Creative intensity is 0–100%.
+Independent native CPU effect, currently **v0.2.0**, with controlled host validation in Apple silicon Premiere and Windows x64 Premiere 27.0.0.88. Windows application, intensity, bypass, export and project persistence passed generated RGB fixtures; broader production workflows remain unvalidated. The panel creates/reuses one effect and writes its parameters directly. Technical runs before Creative; Creative intensity is 0–100%.
 
 ## 🎛 Controls
 
