@@ -50,6 +50,12 @@ Additional v0.5.4 checks:
 
 Still pending: Mac-created project/asset transfer (no fixture supplied), missing/corrupt asset host errors, sustained hold-original pixel capture, HDR/wide gamut/alpha, non-silent audio fidelity and moving-footage 4K performance. The open disposable project includes all three sequences; the original 49% persistence snapshot is retained separately. No existing user project was opened.
 
+## 🎛 v0.5.3 intensity update
+
+November 16: 64 core/adapter and 26 browser/simulated-host tests pass. The panel now sends the latest intensity every 100 ms during continuous dragging, flushes on release, skips duplicate writes, and keeps only the latest pending value during slow host calls. Stage changes cancel pending updates; unrelated thumbnails stay unchanged.
+
+These timing checks use simulated Premiere APIs. The earlier real-host 500 ms test remains historical evidence; the new cadence still needs hands-on Premiere verification. Native effect v0.2.0 is unchanged.
+
 ## 🔍 Reproduce and extend
 
 Windows x64 development checks: Adobe AE/Premiere 27.0 SDK compilation, actual DLL/PiPL/entry-point smoke test, 66 core tests, 26 Chrome/simulated-host tests and 4,096 native/JS samples passed (maximum error 1.79e-7). Windows hashing and Unicode asset reads passed. See [Windows build](WINDOWS_PORT.md) for setup and the controlled host results above for the tested scope.
@@ -59,3 +65,9 @@ Run `npm test`, `npm run test:browser`, `npm run test:color` and `node scripts/t
 Private captures/logs remain ignored under `.local/regular-validation/` and `.local/native-color/`; no user projects or LUT packs are committed. Browser mocks do not replace Premiere testing.
 
 Pending: HDR/wide gamut/alpha, moving-footage 4K performance, host interaction stress, additional platforms and asset portability. See the [roadmap](PLAN.md).
+
+## Final Windows integration v0.5.5
+
+Merged current main, including the 100 ms slider and README image. Passed 73 core tests, 28 browser tests, 4,096 native/JS parity samples, native hash/Unicode/path tests and actual Windows DLL/PiPL/EffectMain smoke test. The clock-based browser tests now pause the mocked clock explicitly so elapsed test-driver time does not cross a 100 ms deadline.
+
+Installed through Adobe UPIA and restarted Premiere 27.0.0.88. The panel shows v0.5.5; selecting the saved 4K clip restores Creative invert 33 and its intensity. Dragging to 47% without reapplying produced an exported 3840×2160 BMP that matched the expected blend exactly across all 24,883,200 RGB values. This verifies the merged slider output, not a measured 100 ms host latency. The disposable project was saved at 47%. macOS host regression and Mac-created project transfer remain untested.

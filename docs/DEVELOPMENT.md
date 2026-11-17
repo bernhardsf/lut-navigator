@@ -44,7 +44,7 @@ Use disposable projects. Confirm the displayed version, actual rendered output a
 - Keep English, Japanese, Spanish and German aligned. Package icons locally; icon-only controls need accessible labels and tooltips.
 - Technical precedes Creative. Each card replaces the active stage while retaining the other. Selection changes must not rebuild thumbnails; switching stages may redraw them.
 - The first **No LUT / Original** tile clears only the active stage. **Hold for original** bypasses both Navigator stages in Premiere, leaving thumbnails unchanged.
-- Creative intensity updates the timeline after a 500 ms pause or immediately on release.
+- Creative intensity sends the latest value about every 100 ms during dragging and immediately on release. Host writes are serialized; intermediate values are skipped when Premiere is busy.
 - Previews follow tile size, capped at the reference resolution/960-pixel long edge. Visible cards render first, then nearby rows; render-all is optional. Parsed LUT cache: 32 MiB memory/256 MiB disk; PNG cache: 24 MiB. These are not total process-memory limits.
 
 Captured frames include existing effects. Use an ungraded or imported clean reference to avoid previewing a grade twice. Rescan after editing LUT files.

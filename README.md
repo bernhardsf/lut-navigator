@@ -4,6 +4,10 @@
 
 A Premiere Pro extension for browsing `.cube` LUTs and applying them with the independent **LUT Navigator Color** effect.
 
+![LUT Navigator showing eight preview tiles, a selected Creative LUT at 75% intensity, favorites, and Technical/Creative controls](assets/lut-navigator-preview.png)
+
+*Browser demo with generated sample imagery and LUTs.*
+
 - Search multiple folders/subfolders, favorites, recent selections and tags.
 - Combine one Technical LUT with one Creative LUT; adjust Creative intensity.
 - Lock a reference frame, resize previews and render visible cards or the whole collection.
@@ -16,7 +20,7 @@ Download the guided DMG or manual ZIP from [v0.5.2](https://github.com/bernhards
 
 [Installation and project transfer](docs/SECOND_MAC.md) · [Release notes](https://github.com/bernhardsf/lut-navigator/releases/tag/v0.5.2)
 
-Select one timeline video clip (linked audio may stay selected), then click a LUT. The panel adds its native effect if needed and updates it directly—no dropdown automation. Creative intensity updates after a half-second pause or immediately on release.
+Select one timeline video clip (linked audio may stay selected), then click a LUT. The panel adds its native effect if needed and updates it directly—no dropdown automation. In development builds **v0.5.3+**, Creative intensity updates about every 100 ms while dragging and immediately on release. The published v0.5.2 download still uses a half-second pause.
 
 ## 🛠 Develop
 

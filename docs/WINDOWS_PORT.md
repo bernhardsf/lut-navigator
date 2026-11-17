@@ -19,7 +19,7 @@ npm run test:color:plugin -- 'C:\SDKs\AfterEffectsSDK'
 npm run package:windows
 ```
 
-SDK paths may also be set through `AE_SDK_PATH` and `PREMIERE_SDK_PATH`. The native build discovers the VS x64 developer environment automatically. Output: `.local/native-color/LUTNavigatorColor.aex`, the panel CCX, and `builds/LUT-Navigator-0.5.4-Windows-x64-dev.zip` with checksums and installation instructions. Panel packaging no longer requires Python.
+SDK paths may also be set through `AE_SDK_PATH` and `PREMIERE_SDK_PATH`. The native build discovers the VS x64 developer environment automatically. Output: `.local/native-color/LUTNavigatorColor.aex`, the panel CCX, and `builds/LUT-Navigator-0.5.5-Windows-x64-dev.zip` with checksums and installation instructions. Panel packaging no longer requires Python.
 
 ## 📦 Install and transfer
 
@@ -42,3 +42,9 @@ Use **disposable projects** to verify linked audio, effect creation/reuse, both 
 Restores stage labels and Creative intensity from the selected clip after panel reload/restart, with checksum-verified native assets and no parameter writes. The shared panel fix passed 73 core tests, 27 browser tests and Windows Premiere pixel checks. Linked video/audio application and save/reopen passed; a 30-second static 4K sequence with a 33-point LUT exported/reimported successfully. This is not a moving-footage performance benchmark. Mac-created project transfer and macOS host regression remain pending.
 
 Adobe UPIA reported success when reinstalling the same version but retained the old installed index.js here. Incrementing the numeric panel version to 0.5.4 installed the changed payload; folder tokens/preferences survived. Verify the installed payload/version instead of relying only on the installer exit status.
+
+### Final integration v0.5.5
+
+Merged the latest main-branch screenshot/documentation and shared 100 ms Creative slider update into the Windows branch. Readback waits while slider input/host writes are active. Panel v0.5.5 combines the Windows setup and selection restoration with this timing change; native effect remains 0.2.0. The timing regression tests cover continuous dragging, serialized slow writes, final release and cancellation. macOS build/installer code remains present; macOS host regression and cross-platform transfer are still unmeasured.
+
+Final v0.5.5 checks: 73 core + 28 browser tests, native parity/platform tests and loaded-DLL smoke test pass. Adobe-installed v0.5.5 restored the saved clip controls in Premiere; a 47% slider change matched expected pixels exactly in the 4K exported frame. No measured live 100 ms response-time claim.
