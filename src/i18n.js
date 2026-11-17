@@ -3,7 +3,14 @@ const supported=locales.map(locale=>locale.code);
 const sourceKeys=new Set(Object.keys(catalogs.ja));
 let language='en';try{const saved=localStorage.getItem('lut-navigator:language');if(supported.includes(saved))language=saved;}catch{}
 const bindings=new WeakMap(),listeners=new Set();
-export function t(source,params={}){return (catalogs[language]?.[source]||source).replace(/\{(\w+)\}/g,(match,key)=>String(params[key]??match));}
+export function t(source,params={}){return (catalogs[language]?.[source]||source).replace(/\{(\w+)\}/g,(match,key)=>String((typeof params[key]==='function'?params[key]():params[key])??match));}
+// Error reasons are evaluated when displayed so changing language also updates an existing status.
+export function translatedError(error){
+ const source=String(error?.message??error);
+ const prefix='LUT Navigator Color was added, but the LUT change was not confirmed: ';
+ if(source.startsWith(prefix))return t(prefix+'{reason}',{reason:translatedError(source.slice(prefix.length))});
+ return t(source); // Preserve unknown host errors verbatim for diagnosis.
+}
 export function message(element,source,params={}){if(!element)return;bindings.set(element,{source,params});element.setAttribute('data-localized','');element.textContent=t(source,params);}
 export function attribute(element,name,source,params={}){
  const key=`data-l10n-${name}`;element.setAttribute(key,source);element.setAttribute(name,t(source,params));

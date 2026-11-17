@@ -1,6 +1,6 @@
 # 🗺 Roadmap
 
-Current release: panel **0.5.2**, native effect **0.2.0**. Development panel **0.5.3** adds live 100 ms intensity updates; real-host timing remains unmeasured. The repository remains private. See [validation](NATIVE_COLOR_VALIDATION.md) for evidence and test boundaries.
+Current release: panel **0.5.2**, native effect **0.2.0**. Development panel **0.5.4** includes live 100 ms intensity updates and localized native error messages; real-host timing remains unmeasured. The repository remains private. See [validation](NATIVE_COLOR_VALIDATION.md) for evidence and test boundaries.
 
 ## ✅ Implemented
 

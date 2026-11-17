@@ -31,6 +31,10 @@ November 16: 64 core/adapter and 26 browser/simulated-host tests pass. The panel
 
 These timing checks use simulated Premiere APIs. The earlier real-host 500 ms test remains historical evidence; the new cadence still needs hands-on Premiere verification. Native effect v0.2.0 is unchanged.
 
+## 🌐 v0.5.4 error translations
+
+November 16: 65 core/adapter and 28 browser/simulated-host tests pass. Native selection, application, intensity, bypass and asset errors now translate into German, Spanish and Japanese, including nested failure reasons and existing messages after a language switch. Unknown host details remain verbatim for diagnosis. This is automated UI validation, not a new Premiere rendering pass.
+
 ## 🔍 Reproduce and extend
 
 Run `npm test`, `npm run test:browser`, `npm run test:color` and `node scripts/test-installer-mac.mjs`. For host checks, use a disposable project and compare exported frames before/after application, bypass, save/reopen and full restart. Check export separately; dropdown labels and parameter readback alone are insufficient.

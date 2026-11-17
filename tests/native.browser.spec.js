@@ -18,7 +18,7 @@ async function openNative(page,count=1,helper=false,hasLumetri=true,largeFrame=f
   const clip={getName:async()=> 'Test clip',getTrackIndex:async()=>0,getStartTime:async()=>({ticks:'0'}),getEndTime:async()=>({ticks:'100'}),getProjectItem:async()=>({getMediaFilePath:async()=>'/test/reference.png'}),getComponentChain:async()=>({getComponentCount:async()=>matches.length,createAppendComponentAction:component=>()=>{matches.push(component.matchName);window.appendedEffects++;},getComponentAtIndex:async i=>({getMatchName:async()=>matches[i],getParamCount:()=>params.length,getParam:j=>params[j]})})};
   const audio={getComponentChain:async()=>({getComponentCount:async()=>1,getComponentAtIndex:async()=>({getMatchName:async()=>'AE.ADBE Volume'})})};
   window.videoSelectionCount=1;sequence.getSelection=async()=>{if(window.selectionReadGate)await window.selectionReadGate;return {getTrackItems:async()=>[...Array(window.videoSelectionCount).fill(clip),audio]};};
-  const ppro={VideoFilterFactory:{createComponent:async matchName=>({matchName})},Project:{getActiveProject:async()=>({path:'/test/project.prproj',getActiveSequence:async()=>sequence,lockedAccess:fn=>fn(),executeTransaction:fn=>{fn({addAction:a=>a()});return true;}})},ClipProjectItem:{cast:x=>x},Exporter:{exportSequenceFrame:async()=>{window.frameCaptures=(window.frameCaptures||0)+1;return true;}}};
+  const ppro={VideoFilterFactory:{createComponent:async matchName=>({matchName})},Project:{getActiveProject:async()=>({path:'/test/project.prproj',getActiveSequence:async()=>sequence,lockedAccess:fn=>fn(),executeTransaction:(fn,label)=>{if(label==='LUT Navigator Color: creative'&&window.nativeChangeError)throw Error(window.nativeChangeError);fn({addAction:a=>a()});return true;}})},ClipProjectItem:{cast:x=>x},Exporter:{exportSequenceFrame:async()=>{window.frameCaptures=(window.frameCaptures||0)+1;return true;}}};
   const assetFiles=new Map(),assetFolder={getEntry:async name=>{if(['LUT Navigator','Color','assets'].includes(name))return assetFolder;if(!assetFiles.has(name))throw Error('missing');return assetFiles.get(name);},createFile:async name=>{let bytes;const f={write:async b=>{bytes=b;},read:async()=>bytes};assetFiles.set(name,f);return f;}};
   const uxp={shell:{openExternal:async url=>{window.openedProjectUrl=url;return '';}},entrypoints:{setup:definition=>{if(typeof definition.plugin.create!=='function')throw Error('Missing plugin create lifecycle');setTimeout(()=>{definition.plugin.create();const c=document.createElement('canvas');c.width=largeFrame?960:8;c.height=largeFrame?540:4;const context=c.getContext('2d');context.fillStyle='red';context.fillRect(0,0,c.width,c.height);png=Uint8Array.from(atob(c.toDataURL().split(',')[1]),x=>x.charCodeAt(0));definition.panels.navigator.show();},0);}},storage:{formats:{binary:'binary'},localFileSystem:{getEntryWithUrl:async()=>assetFolder,getTemporaryFolder:async()=>({nativePath:'/temp',getEntry:async()=>({read:async()=>png.buffer}),createFile:async()=>({nativePath:'/temp/frame.png',read:async()=>png.buffer,delete:async()=>{}})}),createPersistentToken:async entry=>entry.nativePath,getEntryForPersistentToken:async token=>token==='/test'?({name:'test',nativePath:'/test',isFolder:true,getEntries:async()=>files()}):files().find(file=>file.nativePath===token),getFolder:async()=>({name:'test',nativePath:'/test',isFolder:true,getEntries:async()=>files()}),getFileForOpening:async()=>files()}}};
   window.require=name=>name==='uxp'?uxp:name==='os'?{homedir:()=>'/test-home'}:ppro;
@@ -190,4 +190,35 @@ test('linked audio applies successfully; failed video selections never become se
  await page.evaluate(()=>window.videoSelectionCount=2);await page.locator('.choose').nth(2).click();
  await expect(page.locator('#status')).toContainText('only one video');await expect(page.locator('#creative-selection')).toHaveText('Look 0');
  await expect(page.locator('.card.selected')).toHaveAttribute('data-lut-id','/test/Look 0.cube');
+});
+
+
+test('native comparison and application reasons translate fully and follow language changes',async({page})=>{
+ const errors=await openNative(page);await page.locator('#import').click();
+ await page.evaluate(()=>window.videoSelectionCount=0);
+ await page.locator('#original').dispatchEvent('pointerdown',{button:0});
+ await expect(page.locator('#status')).toHaveText('LUT comparison stopped: Select a video clip in the timeline, then click a LUT.');
+ for(const [index,expected] of [
+  [3,'LUT-Vergleich gestoppt: Einen Videoclip in der Timeline auswählen und dann eine LUT anklicken.'],
+  [2,'Comparación de LUT detenida: Selecciona un clip de vídeo en la línea de tiempo y haz clic en una LUT.'],
+  [1,'LUT の比較を停止しました: タイムラインでビデオクリップを選択してから、LUT をクリックしてください。']
+ ]){
+  await page.locator('#language').evaluate((el,index)=>{el.selectedIndex=index;el.dispatchEvent(new Event('change'));},index);
+  await expect(page.locator('#status')).toHaveText(expected);
+ }
+ await page.locator('#language').evaluate(el=>{el.selectedIndex=3;el.dispatchEvent(new Event('change'));});
+ await page.locator('.choose').nth(1).click();
+ await expect(page.locator('#status')).toHaveText('LUT-Anwendung gestoppt: Einen Videoclip in der Timeline auswählen und dann eine LUT anklicken.');
+ await page.evaluate(()=>window.videoSelectionCount=2);await page.locator('.choose').nth(1).click();
+ await expect(page.locator('#status')).toHaveText('LUT-Anwendung gestoppt: Nur einen Videoclip auswählen; verknüpftes Audio kann ausgewählt bleiben.');
+ expect(errors).toEqual([]);
+});
+
+test('nested native errors translate the wrapper and reason while preserving unknown host details',async({page})=>{
+ const errors=await openNative(page);await page.locator('#import').click();
+ await page.locator('#language').evaluate(el=>{el.selectedIndex=3;el.dispatchEvent(new Event('change'));});
+ await page.evaluate(()=>window.nativeChangeError='Premiere rejected the native effect change.');await page.locator('.choose').nth(1).click();
+ await expect(page.locator('#status')).toHaveText('LUT-Anwendung gestoppt: LUT Navigator Color wurde hinzugefügt, aber die LUT-Änderung wurde nicht bestätigt: Premiere hat die Änderung des nativen Effekts abgelehnt.');
+ await page.evaluate(()=>window.nativeChangeError='Host error 42: /test/My look.cube');await page.locator('.choose').nth(1).click();
+ await expect(page.locator('#status')).toHaveText('LUT-Anwendung gestoppt: Host error 42: /test/My look.cube');expect(errors).toEqual([]);
 });

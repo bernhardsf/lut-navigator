@@ -10,7 +10,7 @@ import {APP_VERSION} from '../version.js';
 import './compat.js';
 import {markSelection} from '../selection.js';
 import {createPreviewQueue} from './preview-queue.js';
-import {message,t} from '../i18n.js';
+import {message,t,translatedError} from '../i18n.js';
 import {setControl} from '../icons.js';
 import {createPremiereHost} from '../adapters/premiere.js';
 import {renderPixels} from '../core/cube.js';
@@ -43,7 +43,7 @@ async function selectItem(item){
  if(request!==selectionRequest||requestedRole!==role)return;
  const applyingRole=role;selectionBusy=true;status('Applying LUT Navigator Color…');
  try{if(applyingRole==='creative')confirmedCreative=null;const result=await nativeColor.apply(item,applyingRole);slots[applyingRole]=item;if(item){item.usedAt=Date.now();persist(item);}syncSelection();paintSelection();if(applyingRole==='creative'&&item){confirmedCreative={path:item.path,fingerprint:result.fingerprint,percent:Math.round(item.strength*100)};}follow=false;setControl($('lock'),'LockClosed','Reference locked');$('lock').setAttribute('aria-pressed','true');status(applyingRole==='creative'?'LUT Navigator Color · Creative: {name}':'LUT Navigator Color · Technical: {name}',{name:result.look});}
- catch(error){failures++;status('LUT application stopped: {reason}',{reason:error.message});}finally{selectionBusy=false;syncIntensity();}
+ catch(error){failures++;status('LUT application stopped: {reason}',{reason:()=>translatedError(error)});}finally{selectionBusy=false;syncIntensity();}
 }
 function setupNativeColor(){
  const section=document.createElement('section');section.className='native-color-settings';
@@ -72,7 +72,7 @@ function syncIntensity(){
   if(nativeColor.busy||intensityBusy||comparison?.busy){status('Wait for the current LUT change.');return;}
   running=true;intensityBusy=true;
   try{await nativeColor.setIntensity(percent,confirmation.fingerprint);lastApplied=percent;confirmation.percent=percent;if(current())status('Creative intensity: {value}%',{value:percent});}
-  catch(error){if(current())status('LUT application stopped: {reason}',{reason:error.message});}
+  catch(error){if(current())status('LUT application stopped: {reason}',{reason:()=>translatedError(error)});}
   finally{running=false;intensityBusy=false;if(current())void applyPending();}
  }
  function update(immediate){
@@ -204,7 +204,7 @@ function start(){
  bind('prepare',guide);
  $('search').addEventListener('input',draw);$('tags').addEventListener('change',()=>{if(selected){selected.tags=$('tags').value.split(',').map(x=>x.trim()).filter(Boolean);persist(selected);}});
  for(const button of document.querySelectorAll('[data-filter]'))button.addEventListener('click',()=>{filter=button.dataset.filter;for(const other of document.querySelectorAll('[data-filter]')){other.classList.toggle('active',other===button);other.setAttribute('aria-pressed',String(other===button));}draw();});
- comparison=createMomentaryBypass({begin:()=>nativeColor.beginOriginal(),end:()=>nativeColor.endOriginal(),onChange:value=>{original=value;$('original').setAttribute('aria-pressed',String(value));status(value?'Original in Program Monitor · Navigator LUTs bypassed':'Navigator LUTs restored.');},onError:error=>{original=false;$('original').setAttribute('aria-pressed','false');status('LUT comparison stopped: {reason}',{reason:error.message});}});
+ comparison=createMomentaryBypass({begin:()=>nativeColor.beginOriginal(),end:()=>nativeColor.endOriginal(),onChange:value=>{original=value;$('original').setAttribute('aria-pressed',String(value));status(value?'Original in Program Monitor · Navigator LUTs bypassed':'Navigator LUTs restored.');},onError:error=>{original=false;$('original').setAttribute('aria-pressed','false');status('LUT comparison stopped: {reason}',{reason:()=>translatedError(error)});}});
  function hold(value){comparisonRevision++;original=value;void comparison.set(value);}
  $('original').addEventListener('pointerdown',event=>{if(event.button!==undefined&&event.button!==0)return;try{event.currentTarget.setPointerCapture?.(event.pointerId);}catch{}hold(true);});document.addEventListener('pointerup',()=>{if(original||comparison?.busy)hold(false);});document.addEventListener('pointercancel',()=>{if(original||comparison?.busy)hold(false);});window.addEventListener('blur',()=>{if(original||comparison?.busy)hold(false);});
  $('original').addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();hold(true);}});document.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter')hold(false);});
