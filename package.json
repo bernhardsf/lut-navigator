@@ -1,6 +1,28 @@
 {
   "name": "lut-navigator",
   "version": "0.5.6",
+  "description": "Browse, preview and apply LUTs in Adobe Premiere Pro with the LUT Navigator Color effect.",
+  "author": {
+    "name": "Bernhard Schmidt",
+    "url": "https://github.com/bernhardsf"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bernhardsf/lut-navigator.git"
+  },
+  "homepage": "https://github.com/bernhardsf/lut-navigator#readme",
+  "bugs": {
+    "url": "https://github.com/bernhardsf/lut-navigator/issues"
+  },
+  "keywords": [
+    "adobe-premiere-pro",
+    "uxp",
+    "lut",
+    "color-grading",
+    "video-editing",
+    "macos",
+    "windows"
+  ],
   "private": true,
   "license": "GPL-3.0-only",
   "type": "module",
