@@ -1,6 +1,6 @@
 # 🗺 Roadmap
 
-Preparing combined release **0.5.6**, native effect **0.2.0**, for Apple silicon macOS and Windows x64. It merges Windows support/selection restoration with the latest intensity and translation fixes. The repository remains private. See [validation](NATIVE_COLOR_VALIDATION.md) for evidence and test boundaries.
+Published combined release **0.5.6**, native effect **0.2.0**, for Apple silicon macOS and Windows x64. It merges Windows support/selection restoration with the latest intensity and translation fixes. The repository remains private. See [validation](NATIVE_COLOR_VALIDATION.md) for evidence and test boundaries.
 
 ## ✅ Implemented
 
